@@ -109,7 +109,7 @@ public class CitaApiController {
                 return ResponseEntity.ok(List.of());
             }
             
-            List<LocalTime> horariosDelDia = horarioService.obtenerHorariosDisponibles(fecha);
+            List<LocalTime> horariosDelDia = citaService.obtenerHorariosDisponibles(fecha);
             logger.info("📅 Horarios disponibles para {}: {}", fecha, horariosDelDia.size());
             
             List<String> horariosFormateados = horariosDelDia.stream()
@@ -275,7 +275,7 @@ public class CitaApiController {
             List<String> resultado = new ArrayList<>();
             
             // Obtener horarios base del día (sin duplicar)
-            List<LocalTime> horariosDelDia = horarioService.obtenerHorariosDisponibles(fecha);
+            List<LocalTime> horariosDelDia = citaService.obtenerHorariosDisponibles(fecha);
             if (horariosDelDia == null || horariosDelDia.isEmpty()) {
                 logger.info("No hay horarios para la fecha: {}", fecha);
                 return ResponseEntity.ok(List.of());

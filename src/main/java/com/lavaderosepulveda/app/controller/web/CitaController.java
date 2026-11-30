@@ -177,7 +177,7 @@ public class CitaController {
             if (diasCerradoRepository.existsByFecha(fecha)) {
                 return List.of();
             }
-            return horarioService.obtenerHorariosDisponibles(fecha).stream()
+            return citaService.obtenerHorariosDisponibles(fecha).stream()
                     .map(DateTimeFormatUtils::formatearHoraCorta)
                     .collect(Collectors.toList());
         } catch (Exception e) {

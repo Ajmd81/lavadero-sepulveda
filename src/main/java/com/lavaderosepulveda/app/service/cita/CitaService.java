@@ -23,8 +23,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.DayOfWeek;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -32,6 +34,12 @@ import java.util.stream.Collectors;
 public class CitaService {
 
     private static final Logger log = LoggerFactory.getLogger(CitaService.class);
+
+    /** Railway corre en UTC: todas las fechas/horas "de ahora" se calculan en hora de España */
+    private static final ZoneId ZONA_ESPANA = ZoneId.of("Europe/Madrid");
+
+    private static LocalDate hoy()   { return LocalDate.now(ZONA_ESPANA); }
+    private static LocalTime ahora() { return LocalTime.now(ZONA_ESPANA).withNano(0); }
 
     @Autowired private CitaRepository citaRepository;
     @Autowired private HorarioService horarioService;
@@ -46,9 +54,9 @@ public class CitaService {
         // Normalizar duración según tipo antes de validar y guardar
         normalizarDuracion(cita);
 
+        validarFechaHoraFutura(cita.getFecha(), cita.getHora());
         validarDiaCerrado(cita.getFecha());
         validarDisponibilidadHorario(cita);
-        validarFechaFutura(cita.getFecha());
 
         Cita citaGuardada = citaRepository.save(cita);
 
@@ -107,9 +115,9 @@ public class CitaService {
                             !citaExistente.getHora().equals(citaActualizada.getHora());
 
                     if (cambioFechaHora) {
+                        validarFechaHoraFutura(citaActualizada.getFecha(), citaActualizada.getHora());
                         validarDiaCerrado(citaActualizada.getFecha());
                         validarDisponibilidadHorario(citaActualizada);
-                        validarFechaFutura(citaActualizada.getFecha());
                         citaExistente.setFecha(citaActualizada.getFecha());
                         citaExistente.setHora(citaActualizada.getHora());
                     }
@@ -165,8 +173,31 @@ public class CitaService {
         return citasFormateadas;
     }
 
+    /**
+     * Horarios libres para una fecha.
+     * - Fecha pasada: ninguno.
+     * - Hoy: solo las horas posteriores a la hora actual (hora de España).
+     */
     public List<LocalTime> obtenerHorariosDisponibles(LocalDate fecha) {
-        return horarioService.obtenerHorariosDisponibles(fecha);
+        if (fecha == null) throw new IllegalArgumentException("La fecha no puede ser nula");
+
+        LocalDate hoy = hoy();
+        if (fecha.isBefore(hoy)) {
+            return List.of();
+        }
+
+        List<LocalTime> horarios = horarioService.obtenerHorariosDisponibles(fecha);
+        if (horarios == null) {
+            return List.of();
+        }
+
+        if (fecha.isEqual(hoy)) {
+            LocalTime ahora = ahora();
+            return horarios.stream()
+                    .filter(h -> h.isAfter(ahora))
+                    .collect(Collectors.toList());
+        }
+        return horarios;
     }
 
     public boolean existeCitaEnFechaHora(LocalDate fecha, LocalTime hora) {
@@ -183,7 +214,7 @@ public class CitaService {
     }
 
     public List<Cita> obtenerProximasCitas(int dias) {
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = hoy();
         return obtenerCitasEnRango(hoy, hoy.plusDays(dias));
     }
 
@@ -194,7 +225,7 @@ public class CitaService {
 
     public List<Cita> obtenerCitasPendientes()                  { return citaRepository.findCitasPendientes(); }
     public List<Cita> obtenerCitasCompletadasSinFacturar()      { return citaRepository.findCitasCompletadasSinFacturar(); }
-    public List<Cita> obtenerCitasDeHoy()                       { return citaRepository.findCitasDeHoy(LocalDate.now()); }
+    public List<Cita> obtenerCitasDeHoy()                       { return citaRepository.findCitasDeHoy(hoy()); }
     public List<Cita> obtenerCitasEnProceso()                   { return citaRepository.findCitasEnProceso(); }
 
     public List<Cita> obtenerCitasPorClienteId(Long clienteId) {
@@ -215,7 +246,7 @@ public class CitaService {
                 .map(cita -> {
                     EstadoCita estadoAnterior = cita.getEstado();
                     cita.setEstado(nuevoEstado);
-                    LocalTime ahora = LocalTime.now();
+                    LocalTime ahora = ahora();
                     switch (nuevoEstado) {
                         case EN_PROCESO:
                             if (cita.getHoraLlegada() == null) cita.setHoraLlegada(ahora);
@@ -286,21 +317,21 @@ public class CitaService {
     public Cita registrarLlegada(Long id) {
         return citaRepository.findById(id)
                 .map(cita -> {
-                    cita.setHoraLlegada(LocalTime.now());
+                    cita.setHoraLlegada(ahora());
                     log.info("Llegada registrada para cita {}", id);
                     return citaRepository.save(cita);
                 })
                 .orElseThrow(() -> new RuntimeException("Cita no encontrada con ID: " + id));
     }
 
-    public long contarCitasHoy()                                     { return citaRepository.countByFecha(LocalDate.now()); }
+    public long contarCitasHoy()                                     { return citaRepository.countByFecha(hoy()); }
     public long contarCitasPorEstado(EstadoCita estado)              { return citaRepository.countByEstado(estado); }
     public long contarCitasHoyPorEstado(EstadoCita estado) {
-        return citaRepository.countByEstadoAndFecha(estado, LocalDate.now());
+        return citaRepository.countByEstadoAndFecha(estado, hoy());
     }
 
     public Map<String, Object> obtenerResumenCitasHoy() {
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = hoy();
         Map<String, Object> resumen = new HashMap<>();
         resumen.put("total",         citaRepository.countByFecha(hoy));
         resumen.put("pendientes",    citaRepository.countByEstadoAndFecha(EstadoCita.PENDIENTE, hoy));
@@ -313,7 +344,7 @@ public class CitaService {
     }
 
     public List<Cita> obtenerCitasParaRecordatorio() {
-        return citaRepository.findCitasParaRecordatorio(LocalDate.now().plusDays(1));
+        return citaRepository.findCitasParaRecordatorio(hoy().plusDays(1));
     }
 
     @Transactional
@@ -341,7 +372,7 @@ public class CitaService {
     // ── Estadísticas ──────────────────────────────────────────────────────────
 
     public List<ClienteEstadisticaDTO> obtenerTop10ClientesUltimoAnio() {
-        LocalDate fechaHaceUnAnio = LocalDate.now().minusYears(1);
+        LocalDate fechaHaceUnAnio = hoy().minusYears(1);
         List<Object[]> resultados = citaRepository.findTop10ClientesRaw(fechaHaceUnAnio);
 
         List<ClienteEstadisticaDTO> clientes = resultados.stream()
@@ -360,7 +391,7 @@ public class CitaService {
     }
 
     public Map<String, Object> obtenerEstadisticasGenerales() {
-        LocalDate fechaHaceUnAnio = LocalDate.now().minusYears(1);
+        LocalDate fechaHaceUnAnio = hoy().minusYears(1);
         Map<String, Object> estadisticas = new HashMap<>();
 
         Long clientesUnicos = citaRepository.countClientesUnicos(fechaHaceUnAnio);
@@ -471,9 +502,19 @@ public class CitaService {
         }
     }
 
-    private void validarFechaFutura(LocalDate fecha) {
-        if (fecha.isBefore(LocalDate.now()))
+    /**
+     * Impide reservar en fechas pasadas o, si es hoy, en una hora que ya ha pasado.
+     */
+    private void validarFechaHoraFutura(LocalDate fecha, LocalTime hora) {
+        if (fecha == null || hora == null)
+            throw new RuntimeException("La fecha y la hora de la cita son obligatorias");
+
+        if (fecha.isBefore(hoy()))
             throw new RuntimeException("No se pueden crear citas en fechas pasadas");
+
+        LocalDateTime inicioCita = LocalDateTime.of(fecha, hora);
+        if (!inicioCita.isAfter(LocalDateTime.now(ZONA_ESPANA)))
+            throw new RuntimeException("No se pueden crear citas en una hora que ya ha pasado");
     }
 
     /**
