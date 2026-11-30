@@ -31,12 +31,13 @@ const Configuracion = () => {
     new Date().toISOString().split('T')[0]
   );
 
-  // Query para obtener todos los horarios
+  // Query para obtener el horario semanal (un objeto HorarioDiaSemana por día)
   const { data: horarios = [], isLoading: isLoadingHorarios } = useQuery({
-    queryKey: ['horarios'],
+    queryKey: ['horarios-semana'],
     queryFn: async () => {
-      const { data } = await api.get('/horarios');
-      return data;
+      const { data } = await api.get('/horarios-semana');
+      // Solo aceptamos objetos con diaSemana (evita pintar strings sueltos como filas)
+      return Array.isArray(data) ? data.filter(h => h && typeof h === 'object' && h.diaSemana) : [];
     }
   });
 
@@ -136,10 +137,28 @@ const Configuracion = () => {
   };
 
   // ── Handlers para Horarios ─────────────────────────────────────────────────
+  // "08:00:00" -> "08:00" (formato que espera <input type="time">)
+  const aHoraInput = (valor) => (valor ? String(valor).slice(0, 5) : '');
+
+  // "08:00" o "08:00:00" -> "08:00:00" (formato LocalTime); vacío -> null
+  const aHoraBackend = (valor) => {
+    if (!valor) return null;
+    const hhmm = String(valor).slice(0, 5);
+    return /^\d{2}:\d{2}$/.test(hhmm) ? `${hhmm}:00` : null;
+  };
+
   const iniciarEdicionHorario = (horario) => {
     setEditandoDia(horario.diaSemana);
     setHorariosEnEdicion({
-      [horario.diaSemana]: { ...horario }
+      [horario.diaSemana]: {
+        diaSemana: horario.diaSemana,
+        aperturaMañana: aHoraInput(horario.aperturaMañana),
+        cierreMañana: aHoraInput(horario.cierreMañana),
+        aperturaTarde: aHoraInput(horario.aperturaTarde),
+        cierreTarde: aHoraInput(horario.cierreTarde),
+        citasHoraMañana: horario.citasHoraMañana || 2,
+        activo: horario.activo ?? true
+      }
     });
   };
 
@@ -209,19 +228,23 @@ const Configuracion = () => {
   // Mutation para guardar un horario individual
   const guardarHorarioMutation = useMutation({
     mutationFn: async (horario) => {
+      if (!horario?.diaSemana) {
+        throw new Error('No se ha podido identificar el día de la semana');
+      }
       const payload = {
-        ...horario,
-        aperturaMañana: horario.aperturaMañana ? horario.aperturaMañana + ':00' : null,
-        cierreMañana: horario.cierreMañana ? horario.cierreMañana + ':00' : null,
-        aperturaTarde: horario.aperturaTarde ? horario.aperturaTarde + ':00' : null,
-        cierreTarde: horario.cierreTarde ? horario.cierreTarde + ':00' : null,
-        citasHoraMañana: horario.citasHoraMañana || 2,
+        aperturaMañana: aHoraBackend(horario.aperturaMañana),
+        cierreMañana: aHoraBackend(horario.cierreMañana),
+        aperturaTarde: aHoraBackend(horario.aperturaTarde),
+        cierreTarde: aHoraBackend(horario.cierreTarde),
+        citasHoraMañana: parseInt(horario.citasHoraMañana, 10) || 2,
+        activo: horario.activo ?? true
       };
-      const response = await api.put(`/horarios/${horario.diaSemana}`, payload);
+      const response = await api.put(`/horarios-semana/${horario.diaSemana}`, payload);
       return response.data;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['horarios'] });
+      queryClient.invalidateQueries({ queryKey: ['horarios-semana'] });
+      queryClient.invalidateQueries({ queryKey: ['horarios-disponibles'] });
       cancelarEdicionHorario();
       setMensaje({ tipo: 'exito', texto: `Horario de ${data.diaSemana} actualizado` });
       setTimeout(() => setMensaje(null), 3000);
@@ -229,7 +252,10 @@ const Configuracion = () => {
     onError: (error) => {
       setMensaje({
         tipo: 'error',
-        texto: error.response?.data?.message || 'Error al guardar horario'
+        texto: error.response?.data?.mensaje
+          || error.response?.data?.message
+          || error.message
+          || 'Error al guardar horario'
       });
     }
   });
@@ -536,7 +562,19 @@ const Configuracion = () => {
 
                           {/* Estado */}
                           <td className="px-4 py-3 text-center">
-                            {horario.activo ? (
+                            {editando ? (
+                              <label className="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={!!datosEdicion.activo}
+                                  onChange={(e) => setHorariosEnEdicion(prev => ({
+                                    ...prev,
+                                    [horario.diaSemana]: { ...prev[horario.diaSemana], activo: e.target.checked }
+                                  }))}
+                                />
+                                Abierto
+                              </label>
+                            ) : horario.activo ? (
                               <span className="inline-block px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
                                 Abierto
                               </span>
