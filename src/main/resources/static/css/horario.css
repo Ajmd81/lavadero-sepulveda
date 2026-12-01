@@ -35,7 +35,7 @@
 }
 
 /* =========================================================
-   CONTENEDOR NAVIDEÑO – DICIEMBRE
+   CONTENEDOR NAVIDEÑO – DICIEMBRE (paleta azul ozono)
    ========================================================= */
 .december {
     position: relative;
@@ -44,13 +44,15 @@
     margin: 10px 0 25px;
     padding: 38px 20px 20px;
     border-radius: 12px;
-    color: #fff;
+    text-align: center;
+    color: var(--color-dominante);
     background:
-        radial-gradient(circle at 85% 20%, rgba(255, 255, 255, 0.12) 0 60px, transparent 61px),
-        linear-gradient(135deg, #0f5132 0%, #146c43 50%, #9b1c1c 100%);
+        radial-gradient(circle at 85% 20%, rgba(255, 255, 255, 0.15) 0 60px, transparent 61px),
+        radial-gradient(circle at 10% 90%, rgba(255, 255, 255, 0.10) 0 45px, transparent 46px),
+        linear-gradient(135deg, var(--color-acento-ozono) 0%, var(--color-secundario) 100%);
     box-shadow:
-        0 6px 20px rgba(155, 28, 28, 0.30),
-        inset 0 0 0 3px rgba(255, 213, 79, 0.65);
+        0 6px 20px rgba(2, 132, 199, 0.30),
+        inset 0 0 0 3px rgba(255, 255, 255, 0.55);
 }
 
 /* Cable de las luces */
@@ -61,7 +63,7 @@
     left: 0;
     right: 0;
     height: 2px;
-    background: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.40);
     z-index: 1;
 }
 
@@ -75,13 +77,13 @@
     height: 14px;
     z-index: 2;
     background-image:
-        radial-gradient(circle at 15px 7px, #ff4d4d 0 4px, transparent 5px),
-        radial-gradient(circle at 45px 7px, #ffd54f 0 4px, transparent 5px),
-        radial-gradient(circle at 75px 7px, #4cd964 0 4px, transparent 5px),
-        radial-gradient(circle at 105px 7px, #4fc3f7 0 4px, transparent 5px);
+        radial-gradient(circle at 15px 7px, var(--color-cta-esmeralda) 0 4px, transparent 5px),
+        radial-gradient(circle at 45px 7px, var(--color-dominante) 0 4px, transparent 5px),
+        radial-gradient(circle at 75px 7px, var(--color-error) 0 4px, transparent 5px),
+        radial-gradient(circle at 105px 7px, var(--color-ozono-suave) 0 4px, transparent 5px);
     background-size: 120px 14px;
     background-repeat: repeat-x;
-    filter: drop-shadow(0 0 4px rgba(255, 255, 200, 0.9));
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
     animation: december-luces 1.6s steps(4) infinite;
 }
 
@@ -99,19 +101,20 @@
 .december-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    padding: 6px 14px;
+    padding: 6px 16px;
     border-radius: 999px;
-    background: #ffd54f;
-    color: #9b1c1c;
+    background: var(--color-dominante);
+    color: var(--color-acento-ozono);
     font-family: 'Montserrat', sans-serif;
     font-weight: 800;
     font-size: 0.95rem;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 .december-badge i {
-    color: #146c43;
+    color: var(--color-cta-esmeralda);
     transform-origin: bottom center;
     animation: december-arbol 2.5s ease-in-out infinite;
 }
@@ -123,31 +126,33 @@
 
 /* Tarjeta del horario dentro del contenedor navideño */
 .december .schedule-item {
-    margin-top: 14px;
+    max-width: 420px;
+    margin: 14px auto 0;
     padding: 12px 15px;
-    border-bottom: none;
+    text-align: center;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.35);
     backdrop-filter: blur(2px);
 }
 
 .december .schedule-day {
-    color: #fff;
+    color: var(--color-dominante);
     font-size: 1.05rem;
 }
 
 .december .schedule-day i {
-    color: #bfe9ff;
+    color: var(--color-ozono-suave);
     margin-right: 6px;
 }
 
 .december .schedule-item p {
     margin: 0;
+    color: var(--color-ozono-suave);
 }
 
 .december time {
-    color: #ffd54f;
+    color: var(--color-dominante);
     font-weight: 700;
 }
 
@@ -162,7 +167,7 @@
 .december .snow span {
     position: absolute;
     top: -20px;
-    color: #fff;
+    color: var(--color-dominante);
     opacity: 0.85;
     line-height: 1;
     animation-name: december-nieve;
