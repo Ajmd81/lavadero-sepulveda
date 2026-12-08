@@ -66,19 +66,26 @@ const CitasWebBizum = () => {
     if (pagado) {
       const respuesta = window.prompt(
         `Reserva ${cita.id} · ${cita.nombre} · ${formatearEuros(cita.importeAdelanto)}\n` +
+        'La cita pasará a CONFIRMADA.\n' +
         'Referencia o concepto del Bizum (opcional):',
         ''
       );
       if (respuesta === null) return; // cancelado
       referencia = respuesta.trim() || null;
-    } else if (!window.confirm(`¿Marcar como NO pagada la cita de ${cita.nombre}?`)) {
+    } else if (!window.confirm(
+      `¿Marcar como NO pagada la reserva ${cita.id} de ${cita.nombre}?` +
+      (cita.estado === 'CONFIRMADA' ? '\nLa cita volverá a PENDIENTE.' : '')
+    )) {
       return;
     }
 
     setGuardandoId(cita.id);
     try {
       await citaService.registrarPagoAdelantado(cita.id, pagado, referencia);
-      await queryClient.invalidateQueries({ queryKey: ['citas-web-pagos'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['citas-web-pagos'] }),
+        queryClient.invalidateQueries({ queryKey: ['citas-dashboard'] }), // estado en "Próximas Citas"
+      ]);
     } catch (err) {
       const mensaje = err.response?.data?.error || err.message;
       alert(`❌ No se ha podido guardar el pago: ${mensaje}`);

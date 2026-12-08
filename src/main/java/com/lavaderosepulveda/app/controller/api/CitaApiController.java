@@ -212,9 +212,21 @@ public class CitaApiController {
         Cita cita = citaOpt.get();
         cita.setPagoAdelantado(pagado);
         cita.setReferenciaPago(pagado && referencia != null && !referencia.isEmpty() ? referencia : null);
+
+        // Con el Bizum pagado la cita queda confirmada. Al deshacer el pago vuelve a pendiente.
+        // Solo se toca entre PENDIENTE y CONFIRMADA: una cita en proceso, completada,
+        // no presentada o cancelada conserva su estado.
+        EstadoCita estadoAnterior = cita.getEstado();
+        if (pagado && estadoAnterior == EstadoCita.PENDIENTE) {
+            cita.setEstado(EstadoCita.CONFIRMADA);
+        } else if (!pagado && estadoAnterior == EstadoCita.CONFIRMADA) {
+            cita.setEstado(EstadoCita.PENDIENTE);
+        }
+
         Cita guardada = citaRepository.save(cita);
 
-        logger.info("Pago adelantado de la cita {} marcado como {}", id, pagado ? "PAGADO" : "PENDIENTE");
+        logger.info("Pago adelantado de la cita {} marcado como {} (estado {} -> {})",
+                id, pagado ? "PAGADO" : "PENDIENTE", estadoAnterior, guardada.getEstado());
         return ResponseEntity.ok(toPagoWebDTO(guardada));
     }
 
