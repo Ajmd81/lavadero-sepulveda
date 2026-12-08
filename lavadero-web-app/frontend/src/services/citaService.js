@@ -27,6 +27,12 @@ const citaService = {
   // Cambiar estado
   cambiarEstado: (id, nuevoEstado) => api.put(`/citas/${id}/estado/${nuevoEstado}`),
 
+  // Citas reservadas desde la web y su pago anticipado por Bizum
+  getPagosWeb: (soloPendientes = false) =>
+    api.get('/citas/web/pagos', { params: { soloPendientes } }),
+  registrarPagoAdelantado: (id, pagado, referencia = null) =>
+    api.put(`/citas/${id}/pago-adelantado`, { pagado, referencia }),
+
   // Cliente
   getByClienteId: (clienteId) => api.get(`/citas/cliente-id/${clienteId}`),
   getByClienteTelefono: (telefono) => api.get(`/citas/cliente/${telefono}`),

@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import citaService from '../../services/citaService';
 import clienteService from '../../services/clienteService';
 import facturaService from '../../services/facturaService';
+import CitasWebBizum from '../../components/CitasWebBizum';
 
 // Traduce un error de axios/fetch a un mensaje entendible
 const describirError = (error) => {
@@ -233,6 +234,8 @@ const Dashboard = () => {
           )}
         </div>
       </div>
+
+      <CitasWebBizum />
 
       <div className="bg-white rounded-lg shadow">
         <div className="p-6 border-b">

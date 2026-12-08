@@ -148,6 +148,7 @@ public class CitaController {
             }
 
             resolverModeloVehiculo(cita);
+            cita.setOrigen("WEB");
             logger.info("GUARDANDO cita para cliente: {} (email: {})", cita.getNombre(), cita.getEmail());
 
             // crearCita() ya gestiona el envío de email de forma asíncrona internamente

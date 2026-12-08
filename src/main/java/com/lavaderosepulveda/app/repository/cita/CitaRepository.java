@@ -21,6 +21,10 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
 
     List<Cita> findByFecha(LocalDate fecha);
 
+    /** Citas de un origen (p. ej. "WEB") desde una fecha, sin las de un estado, por fecha y hora. */
+    List<Cita> findByOrigenAndFechaGreaterThanEqualAndEstadoNotOrderByFechaAscHoraAsc(
+            String origen, LocalDate desde, EstadoCita estadoExcluido);
+
     boolean existsByFechaAndHora(LocalDate fecha, LocalTime hora);
 
     List<Cita> findByTelefono(String telefono);

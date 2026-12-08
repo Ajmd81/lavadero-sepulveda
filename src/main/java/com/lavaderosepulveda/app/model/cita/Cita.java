@@ -109,6 +109,13 @@ public class Cita {
 
     private String matricula;
 
+    /**
+     * Desde dónde se reservó la cita: "WEB" (formulario público o API sin login)
+     * o "PANEL" (creada por el admin). Las citas anteriores a este campo quedan a null.
+     */
+    @Column(name = "origen", length = 10)
+    private String origen;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -223,6 +230,9 @@ public class Cita {
 
     public String getMatricula() { return matricula; }
     public void setMatricula(String matricula) { this.matricula = matricula; }
+
+    public String getOrigen() { return origen; }
+    public void setOrigen(String origen) { this.origen = origen; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

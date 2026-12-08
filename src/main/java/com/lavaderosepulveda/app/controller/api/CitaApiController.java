@@ -16,6 +16,8 @@ import com.lavaderosepulveda.app.security.CitaRateLimiter;
 
 import com.lavaderosepulveda.app.repository.cita.HorarioDiaSemanaRepository;
 import com.lavaderosepulveda.app.repository.cita.DiaCerradoRepository;
+import com.lavaderosepulveda.app.repository.cita.CitaRepository;
+import com.lavaderosepulveda.app.dto.cita.CitaPagoWebDTO;
 import com.lavaderosepulveda.app.service.cita.CitaService;
 
 import com.lavaderosepulveda.app.service.notification.EmailService;
@@ -43,6 +45,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.*;
@@ -63,6 +66,11 @@ public class CitaApiController {
     @Autowired private HorarioDiaSemanaRepository horarioDiaSemanaRepository;
     @Autowired private HorarioDiaSemanaService horarioDiaSemanaService;
     @Autowired private DiaCerradoRepository diasCerradoRepository;
+    @Autowired private CitaRepository citaRepository;
+
+    private static final java.time.ZoneId ZONA_ESPANA = java.time.ZoneId.of("Europe/Madrid");
+    private static final int HORAS_PLAZO_BIZUM = 24;
+    private static final int DIAS_ATRAS_PAGOS_WEB = 7;
 
     // ═══════════════════════════════════════════════════════════════════════════════
     // ✅ ENDPOINTS ESPECÍFICOS - PRIMERO (Todos menos {id})
@@ -158,6 +166,56 @@ public class CitaApiController {
         LocalDate fecha = DateTimeFormatUtils.parsearFechaCorta(fechaStr);
         LocalTime hora = DateTimeFormatUtils.parsearHoraCorta(horaStr);
         return ResponseEntity.ok(!horarioService.esHorarioDisponible(fecha, hora));
+    }
+
+    // ─── CITAS WEB: CONTROL DEL PAGO POR BIZUM ────────────────────────────────
+
+    /**
+     * Citas reservadas desde la web (desde hace 7 días en adelante, sin canceladas),
+     * con el importe del adelanto del 50% y el plazo de 24 h para pagarlo.
+     */
+    @GetMapping("/citas/web/pagos")
+    public ResponseEntity<List<CitaPagoWebDTO>> listarPagosCitasWeb(
+            @RequestParam(value = "soloPendientes", defaultValue = "false") boolean soloPendientes) {
+
+        LocalDate desde = LocalDate.now(ZONA_ESPANA).minusDays(DIAS_ATRAS_PAGOS_WEB);
+        List<CitaPagoWebDTO> resultado = citaRepository
+                .findByOrigenAndFechaGreaterThanEqualAndEstadoNotOrderByFechaAscHoraAsc(
+                        "WEB", desde, EstadoCita.CANCELADA)
+                .stream()
+                .filter(c -> !soloPendientes || !Boolean.TRUE.equals(c.isPagoAdelantado()))
+                .map(this::toPagoWebDTO)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(resultado);
+    }
+
+    /**
+     * Marca (o desmarca) el pago anticipado por Bizum de una cita.
+     * Body: { "pagado": true, "referencia": "opcional" }
+     */
+    @PutMapping("/citas/{id}/pago-adelantado")
+    public ResponseEntity<?> registrarPagoAdelantado(@PathVariable Long id,
+                                                     @RequestBody Map<String, Object> body) {
+        Optional<Cita> citaOpt = citaRepository.findById(id);
+        if (citaOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Cita no encontrada"));
+        }
+
+        boolean pagado = Boolean.TRUE.equals(body.get("pagado"));
+        Object refObj = body.get("referencia");
+        String referencia = refObj == null ? null : refObj.toString().trim();
+        if (referencia != null && referencia.length() > 100) {
+            return ResponseEntity.badRequest().body(Map.of("error", "La referencia no puede superar 100 caracteres"));
+        }
+
+        Cita cita = citaOpt.get();
+        cita.setPagoAdelantado(pagado);
+        cita.setReferenciaPago(pagado && referencia != null && !referencia.isEmpty() ? referencia : null);
+        Cita guardada = citaRepository.save(cita);
+
+        logger.info("Pago adelantado de la cita {} marcado como {}", id, pagado ? "PAGADO" : "PENDIENTE");
+        return ResponseEntity.ok(toPagoWebDTO(guardada));
     }
 
     @GetMapping("/citas/hoy")
@@ -258,8 +316,11 @@ public class CitaApiController {
         //    la cita existente con ese ID.
         cita.setId(null);
 
-        // ④ Sin login, el estado y los datos de pago no los decide quien llama.
-        if (!esUsuarioAutenticado()) {
+        // ④ Origen: sin login es una reserva desde la web; con token, desde el panel.
+        //    Sin login, el estado y los datos de pago no los decide quien llama.
+        boolean autenticado = esUsuarioAutenticado();
+        cita.setOrigen(autenticado ? "PANEL" : "WEB");
+        if (!autenticado) {
             cita.setEstado(EstadoCita.PENDIENTE);
             cita.setPagoAdelantado(false);
             cita.setReferenciaPago(null);
@@ -555,6 +616,44 @@ public class CitaApiController {
     }
 
     // ─── HELPERS PRIVADOS ─────────────────────────────────────────────────────
+
+    private CitaPagoWebDTO toPagoWebDTO(Cita c) {
+        double precio = c.getTipoLavado() != null ? c.getTipoLavado().getPrecio() : 0;
+        double adelanto = Math.round(precio * 50) / 100.0; // 50%, redondeado a céntimos
+
+        // createdAt se guarda con la zona del servidor; se muestra en hora de España
+        LocalDateTime reservada = c.getCreatedAt();
+        LocalDateTime plazo = reservada != null ? reservada.plusHours(HORAS_PLAZO_BIZUM) : null;
+        boolean pagado = Boolean.TRUE.equals(c.isPagoAdelantado());
+        boolean vencido = !pagado && plazo != null && LocalDateTime.now().isAfter(plazo);
+
+        return new CitaPagoWebDTO(
+                c.getId(),
+                c.getNombre(),
+                c.getTelefono(),
+                c.getEmail(),
+                c.getModeloVehiculo(),
+                c.getTipoLavado() != null ? c.getTipoLavado().name() : null,
+                c.getTipoLavado() != null ? c.getTipoLavado().getDescripcion() : null,
+                precio,
+                adelanto,
+                c.getFecha(),
+                c.getHora(),
+                c.getEstado() != null ? c.getEstado().name() : null,
+                pagado,
+                c.getReferenciaPago(),
+                aHoraEspana(reservada),
+                aHoraEspana(plazo),
+                vencido
+        );
+    }
+
+    private static LocalDateTime aHoraEspana(LocalDateTime horaServidor) {
+        if (horaServidor == null) return null;
+        return horaServidor.atZone(java.time.ZoneId.systemDefault())
+                .withZoneSameInstant(ZONA_ESPANA)
+                .toLocalDateTime();
+    }
 
     private boolean esUsuarioAutenticado() {
         org.springframework.security.core.Authentication auth =
