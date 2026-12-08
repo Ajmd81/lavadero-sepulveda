@@ -36,7 +36,8 @@
         <p><strong>Vehículo:</strong> <span th:text="${cita.modeloVehiculo}">Toyota Corolla 2020</span></p>
       </div>
 
-      <div class="important-note note-info">
+      <!-- Las citas creadas desde el panel ya están confirmadas: no se pide Bizum -->
+      <div class="important-note note-info" th:unless="${cita.origen == 'PANEL'}">
         <h4>Información de Pago Anticipado</h4>
         <p>Para confirmar su cita, es necesario realizar un pago anticipado del 50% del valor del servicio mediante
           Bizum.</p>

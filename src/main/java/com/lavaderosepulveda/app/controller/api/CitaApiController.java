@@ -332,7 +332,13 @@ public class CitaApiController {
         //    Sin login, el estado y los datos de pago no los decide quien llama.
         boolean autenticado = esUsuarioAutenticado();
         cita.setOrigen(autenticado ? "PANEL" : "WEB");
-        if (!autenticado) {
+        if (autenticado) {
+            // Las citas que crea el admin desde el panel (lavadero-sepulveda.vercel.app)
+            // nacen confirmadas: no esperan ningún pago por Bizum.
+            if (cita.getEstado() == null || cita.getEstado() == EstadoCita.PENDIENTE) {
+                cita.setEstado(EstadoCita.CONFIRMADA);
+            }
+        } else {
             cita.setEstado(EstadoCita.PENDIENTE);
             cita.setPagoAdelantado(false);
             cita.setReferenciaPago(null);
