@@ -1,20 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { BellRing, Phone, Play, UserX, Clock, Loader2 } from 'lucide-react';
+import { BellRing, Phone, Play, UserX, Clock, Loader2, CheckCircle } from 'lucide-react';
 import citaService from '../services/citaService';
 
 /**
- * Alarma de llegada de clientes (activa en todo el panel mientras esté abierto).
+ * Alarmas de citas (activas en todas las páginas del panel mientras esté abierto).
  *
- * Pasados 15 minutos de la hora de la cita, la cita se anula si el cliente no ha llegado.
- * Si sigue PENDIENTE o CONFIRMADA, salta el aviso "¿Ha llegado el cliente?":
- *   · Sí, ha llegado       → EN_PROCESO
- *   · No se ha presentado  → NO_PRESENTADO
- * El aviso no se puede cerrar sin contestar.
+ * 1) LLEGADA — 15 min después de la hora de la cita, si sigue PENDIENTE o CONFIRMADA:
+ *      "¿Ha llegado el cliente?"
+ *        · Sí → EN_PROCESO
+ *        · No → NO_PRESENTADO (pasados 15 minutos sin presentarse, la cita se anula)
+ *
+ * 2) FIN — 45 min después de marcarla EN_PROCESO:
+ *      "¿Ha terminado el lavado?"
+ *        · Sí → COMPLETADA
+ *        · Todavía no → se vuelve a preguntar 15 min después
+ *
+ * Los avisos no se pueden cerrar sin contestar.
  */
 
 const MINUTOS_LLEGADA = 15;
+const MINUTOS_LAVADO = 45;
+const MINUTOS_POSPONER_FIN = 15;
 const ESTADOS_EN_ESPERA = ['PENDIENTE', 'CONFIRMADA'];
 
 // "LAVADO_COMPLETO_TURISMO" → "Lavado completo turismo"
@@ -22,6 +30,33 @@ const nombreServicio = (tipo) => {
   if (!tipo) return '';
   const texto = String(tipo).replace(/_/g, ' ').toLowerCase();
   return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
+
+// "HH:mm" de hoy → Date
+const horaDeHoy = (ahora, hhmm) => {
+  const [h, m] = String(hhmm).split(':').map(Number);
+  const fecha = new Date(ahora);
+  fecha.setHours(h, m, 0, 0);
+  return fecha;
+};
+
+// "Todavía no" del aviso de fin: { [idCita]: timestamp hasta el que se pospone }, por día
+const claveDia = (hoy) => `alarmas-fin-lavado-${hoy}`;
+
+const leerPospuestas = (hoy) => {
+  try {
+    return JSON.parse(localStorage.getItem(claveDia(hoy)) || '{}');
+  } catch {
+    return {};
+  }
+};
+
+const guardarPospuestas = (hoy, pospuestas) => {
+  try {
+    localStorage.setItem(claveDia(hoy), JSON.stringify(pospuestas));
+  } catch {
+    // sin almacenamiento: funciona igual, solo que al recargar vuelve a preguntar
+  }
 };
 
 // Pitido corto con Web Audio (no necesita archivos de sonido)
@@ -51,7 +86,7 @@ const sonarAlarma = () => {
 const notificarEscritorio = (titulo, cuerpo) => {
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(titulo, { body: cuerpo, tag: titulo, requireInteraction: true });
+      new Notification(titulo, { body: cuerpo, tag: `${titulo}-${cuerpo}`, requireInteraction: true });
     }
   } catch {
     // notificaciones no disponibles
@@ -61,6 +96,7 @@ const notificarEscritorio = (titulo, cuerpo) => {
 const AlarmasCitas = () => {
   const queryClient = useQueryClient();
   const [ahora, setAhora] = useState(() => new Date());
+  const [pospuestas, setPospuestas] = useState(() => leerPospuestas(format(new Date(), 'yyyy-MM-dd')));
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
   const avisadas = useRef(new Set());
@@ -72,6 +108,11 @@ const AlarmasCitas = () => {
     const intervalo = setInterval(() => setAhora(new Date()), 15 * 1000);
     return () => clearInterval(intervalo);
   }, []);
+
+  // Al cambiar de día se cargan las posposiciones del nuevo día
+  useEffect(() => {
+    setPospuestas(leerPospuestas(hoy));
+  }, [hoy]);
 
   // Pedir permiso de notificaciones de escritorio con el primer clic en el panel
   useEffect(() => {
@@ -92,38 +133,42 @@ const AlarmasCitas = () => {
     [citasHoyQuery.data]
   );
 
-  // Alarmas que tocan ahora, de la cita más antigua a la más reciente
+  // Alarmas que tocan ahora, de la más antigua a la más reciente
   const alarmas = useMemo(() => {
     const lista = [];
     citasHoy.forEach((cita) => {
-      if (cita.fecha !== hoy || !ESTADOS_EN_ESPERA.includes(cita.estado) || !cita.hora) return;
+      if (cita.fecha !== hoy || !cita.hora) return;
 
-      const [h, m] = String(cita.hora).split(':').map(Number);
-      const horaCita = new Date(ahora);
-      horaCita.setHours(h, m, 0, 0);
-      const minutosPasados = (ahora - horaCita) / 60000;
-
-      if (minutosPasados >= MINUTOS_LLEGADA) {
-        lista.push({ cita, horaCita });
+      if (ESTADOS_EN_ESPERA.includes(cita.estado)) {
+        const vence = horaDeHoy(ahora, cita.hora);
+        vence.setMinutes(vence.getMinutes() + MINUTOS_LLEGADA);
+        if (ahora >= vence) lista.push({ cita, tipo: 'llegada', vence });
+      } else if (cita.estado === 'EN_PROCESO') {
+        // 45 min desde que se marcó la llegada (si no consta, desde la hora de la cita)
+        const vence = horaDeHoy(ahora, cita.horaInicio || cita.hora);
+        vence.setMinutes(vence.getMinutes() + MINUTOS_LAVADO);
+        const pospuestaHasta = Number(pospuestas[cita.id]) || 0;
+        if (ahora >= vence && ahora.getTime() >= pospuestaHasta) lista.push({ cita, tipo: 'fin', vence });
       }
     });
-    return lista.sort((a, b) => a.horaCita - b.horaCita);
-  }, [citasHoy, hoy, ahora]);
+    return lista.sort((a, b) => a.vence - b.vence);
+  }, [citasHoy, hoy, ahora, pospuestas]);
 
   const alarma = alarmas[0];
 
   // Sonido + notificación la primera vez que aparece cada alarma
   useEffect(() => {
-    alarmas.forEach(({ cita }) => {
-      if (avisadas.current.has(cita.id)) return;
-      avisadas.current.add(cita.id);
+    alarmas.forEach(({ cita, tipo }) => {
+      const id = `${cita.id}-${tipo}-${pospuestas[cita.id] || ''}`;
+      if (avisadas.current.has(id)) return;
+      avisadas.current.add(id);
       sonarAlarma();
       notificarEscritorio(
-        '¿Ha llegado el cliente?',
+        tipo === 'llegada' ? '¿Ha llegado el cliente?' : '¿Ha terminado el lavado?',
         `Reserva ${cita.id} · ${cita.nombre} · ${String(cita.hora).slice(0, 5)}`
       );
     });
-  }, [alarmas]);
+  }, [alarmas, pospuestas]);
 
   // Aviso en la pestaña del navegador mientras haya alarmas
   useEffect(() => {
@@ -141,7 +186,7 @@ const AlarmasCitas = () => {
         queryClient.invalidateQueries({ queryKey: ['citas-dashboard'] }),
         queryClient.invalidateQueries({ queryKey: ['citas-web-pagos'] }),
       ]);
-      // Para que la página de Citas, si está abierta, pueda recargarse
+      // Para que Citas y Calendario, si están abiertas, se recarguen
       window.dispatchEvent(new CustomEvent('citas-actualizadas'));
     } catch (err) {
       setError(err.response?.data?.mensaje || err.message || 'No se ha podido cambiar el estado');
@@ -150,20 +195,31 @@ const AlarmasCitas = () => {
     }
   };
 
+  const posponerFin = (cita) => {
+    const nuevas = { ...pospuestas, [cita.id]: Date.now() + MINUTOS_POSPONER_FIN * 60 * 1000 };
+    setPospuestas(nuevas);
+    guardarPospuestas(hoy, nuevas);
+  };
+
   if (!alarma) return null;
 
-  const { cita } = alarma;
+  const { cita, tipo } = alarma;
+  const esLlegada = tipo === 'llegada';
   const hora = String(cita.hora).slice(0, 5);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md bg-white rounded-xl shadow-2xl overflow-hidden">
-        <div className="flex items-center gap-3 px-6 py-4 text-white bg-orange-600">
+        <div className={`flex items-center gap-3 px-6 py-4 text-white ${esLlegada ? 'bg-orange-600' : 'bg-blue-600'}`}>
           <BellRing className="animate-bounce" size={28} />
           <div>
-            <p className="text-lg font-bold">¿Ha llegado el cliente?</p>
+            <p className="text-lg font-bold">
+              {esLlegada ? '¿Ha llegado el cliente?' : '¿Ha terminado el lavado?'}
+            </p>
             <p className="text-sm opacity-90">
-              Han pasado {MINUTOS_LLEGADA} minutos: si no ha llegado, la cita queda anulada
+              {esLlegada
+                ? `Han pasado ${MINUTOS_LLEGADA} minutos: si no ha llegado, la cita queda anulada`
+                : `Lleva ${MINUTOS_LAVADO} minutos o más en proceso${cita.horaInicio ? ` (desde las ${cita.horaInicio})` : ''}`}
             </p>
           </div>
         </div>
@@ -187,24 +243,47 @@ const AlarmasCitas = () => {
         </div>
 
         <div className="px-6 pb-6 flex flex-col gap-2">
-          <button
-            type="button"
-            disabled={guardando}
-            onClick={() => cambiarEstado(cita, 'EN_PROCESO')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-60"
-          >
-            {guardando ? <Loader2 size={18} className="animate-spin" /> : <Play size={18} />}
-            Sí, ha llegado → EN PROCESO
-          </button>
-
-          <button
-            type="button"
-            disabled={guardando}
-            onClick={() => cambiarEstado(cita, 'NO_PRESENTADO')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60"
-          >
-            <UserX size={18} /> No se ha presentado → NO PRESENTADO
-          </button>
+          {esLlegada ? (
+            <>
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={() => cambiarEstado(cita, 'EN_PROCESO')}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-60"
+              >
+                {guardando ? <Loader2 size={18} className="animate-spin" /> : <Play size={18} />}
+                Sí, ha llegado → EN PROCESO
+              </button>
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={() => cambiarEstado(cita, 'NO_PRESENTADO')}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60"
+              >
+                <UserX size={18} /> No se ha presentado → NO PRESENTADO
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={() => cambiarEstado(cita, 'COMPLETADA')}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 font-semibold text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-60"
+              >
+                {guardando ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle size={18} />}
+                Sí, terminado → COMPLETADA
+              </button>
+              <button
+                type="button"
+                disabled={guardando}
+                onClick={() => posponerFin(cita)}
+                className="px-4 py-3 font-medium text-gray-700 border rounded-lg hover:bg-gray-50 disabled:opacity-60"
+              >
+                Todavía no (volver a preguntar en {MINUTOS_POSPONER_FIN} minutos)
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

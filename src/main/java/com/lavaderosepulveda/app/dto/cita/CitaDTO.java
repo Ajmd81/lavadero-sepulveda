@@ -74,6 +74,11 @@ public class CitaDTO {
     @Size(max = 500)
     private String observaciones;
 
+    /** Hora a la que la cita pasó a EN_PROCESO. Solo de salida: se ignora al crear o editar. */
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm")
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private LocalTime horaInicio;
+
     // ─── Deserializador flexible para LocalTime ───────────────────────────────
 
     public static class FlexibleLocalTimeDeserializer extends StdDeserializer<LocalTime> {
@@ -156,6 +161,9 @@ public class CitaDTO {
 
     public String getObservaciones() { return observaciones; }
     public void setObservaciones(String observaciones) { this.observaciones = observaciones; }
+
+    public LocalTime getHoraInicio() { return horaInicio; }
+    public void setHoraInicio(LocalTime horaInicio) { this.horaInicio = horaInicio; }
 
     @Override
     public String toString() {

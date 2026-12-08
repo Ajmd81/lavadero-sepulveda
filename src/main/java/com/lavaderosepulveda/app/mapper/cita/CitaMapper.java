@@ -37,6 +37,7 @@ public class CitaMapper {
         dto.setPagoAdelantado(cita.isPagoAdelantado());
         dto.setReferenciaPago(cita.getReferenciaPago());
         dto.setObservaciones(cita.getObservaciones());
+        dto.setHoraInicio(cita.getHoraInicio());
 
         return dto;
     }
