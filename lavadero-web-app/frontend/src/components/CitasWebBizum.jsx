@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Smartphone, CheckCircle, Clock, AlertTriangle, Loader2, Undo2, Phone } from 'lucide-react';
+import { Smartphone, CheckCircle, Clock, AlertTriangle, Loader2, Undo2, Phone, Search } from 'lucide-react';
 import citaService from '../services/citaService';
 
 // "2026-12-11" → "11/12/2026" (sin pasar por Date para no desplazar el día por la zona horaria)
@@ -32,6 +32,7 @@ const ETIQUETAS_ESTADO = {
 const CitasWebBizum = () => {
   const [soloPendientes, setSoloPendientes] = useState(true);
   const [guardandoId, setGuardandoId] = useState(null);
+  const [busqueda, setBusqueda] = useState('');
   const queryClient = useQueryClient();
 
   const pagosQuery = useQuery({
@@ -40,16 +41,31 @@ const CitasWebBizum = () => {
     refetchInterval: 60 * 1000, // nuevas reservas y plazos vencidos se actualizan solos
   });
 
-  const citas = Array.isArray(pagosQuery.data?.data) ? pagosQuery.data.data : [];
-  const pendientes = citas.filter((c) => !c.pagado).length;
-  const vencidas = citas.filter((c) => c.plazoVencido).length;
+  const todasLasCitas = Array.isArray(pagosQuery.data?.data) ? pagosQuery.data.data : [];
+  const pendientes = todasLasCitas.filter((c) => !c.pagado).length;
+  const vencidas = todasLasCitas.filter((c) => c.plazoVencido).length;
+
+  // Buscar por nº de reserva (lo que el cliente pone en el concepto del Bizum), nombre o teléfono.
+  // "Reserva 123", "#123" o "123" buscan la reserva 123.
+  const texto = busqueda.trim().toLowerCase();
+  const esNumeroReserva = /^(reserva|#)/.test(texto);
+  const numeroBuscado = texto.replace(/^(reserva|#)\s*/, '');
+  const coincide = (c) => {
+    if (/^\d+$/.test(numeroBuscado)) {
+      if (String(c.id) === numeroBuscado) return true;
+      // Teléfono solo si no se ha escrito "Reserva"/"#" y hay al menos 4 cifras
+      return !esNumeroReserva && numeroBuscado.length >= 4 && (c.telefono || '').includes(numeroBuscado);
+    }
+    return (c.nombre || '').toLowerCase().includes(texto);
+  };
+  const citas = texto ? todasLasCitas.filter(coincide) : todasLasCitas;
 
   const guardarPago = async (cita, pagado) => {
     let referencia = null;
 
     if (pagado) {
       const respuesta = window.prompt(
-        `Pago Bizum de ${cita.nombre} (${formatearEuros(cita.importeAdelanto)}).\n` +
+        `Reserva ${cita.id} · ${cita.nombre} · ${formatearEuros(cita.importeAdelanto)}\n` +
         'Referencia o concepto del Bizum (opcional):',
         ''
       );
@@ -92,6 +108,17 @@ const CitasWebBizum = () => {
           )}
         </div>
 
+        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="relative">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Nº reserva, nombre o teléfono"
+            className="pl-9 pr-3 py-2 text-sm border rounded-lg w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
         <div className="inline-flex rounded-lg border overflow-hidden text-sm">
           <button
             type="button"
@@ -108,6 +135,7 @@ const CitasWebBizum = () => {
             Todas
           </button>
         </div>
+        </div>
       </div>
 
       <div className="p-6">
@@ -119,13 +147,16 @@ const CitasWebBizum = () => {
           <p className="text-red-600">No se han podido cargar las citas web.</p>
         ) : citas.length === 0 ? (
           <p className="text-gray-500">
-            {soloPendientes ? 'No hay citas web pendientes de pago 🎉' : 'No hay citas web recientes'}
+            {texto
+              ? 'Ninguna cita coincide con la búsqueda'
+              : soloPendientes ? 'No hay citas web pendientes de pago 🎉' : 'No hay citas web recientes'}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="text-left text-gray-500 border-b">
+                  <th className="py-2 pr-4 font-medium">Reserva</th>
                   <th className="py-2 pr-4 font-medium">Cita</th>
                   <th className="py-2 pr-4 font-medium">Cliente</th>
                   <th className="py-2 pr-4 font-medium">Servicio</th>
@@ -141,6 +172,9 @@ const CitasWebBizum = () => {
                     key={cita.id}
                     className={`border-b last:border-0 ${cita.plazoVencido ? 'bg-red-50' : ''}`}
                   >
+                    <td className="py-3 pr-4 whitespace-nowrap">
+                      <span className="font-mono font-bold text-blue-700">#{cita.id}</span>
+                    </td>
                     <td className="py-3 pr-4 whitespace-nowrap">
                       <p className="font-semibold text-gray-800">{formatearFecha(cita.fecha)}</p>
                       <p className="text-gray-600">

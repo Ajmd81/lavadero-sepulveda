@@ -39,6 +39,7 @@
       <h2 class="card-title">¡Confirmación de Reserva!</h2>
 
       <div th:if="${cita}" class="confirmation-details">
+        <p style="font-size: 1.2em;"><strong>Número de reserva:</strong> <span th:text="${cita.id}"></span></p>
         <p><strong>Nombre:</strong> <span th:text="${cita.nombre}"></span></p>
         <p><strong>Email:</strong> <span th:text="${cita.email}"></span></p>
         <p><strong>Teléfono:</strong> <span th:text="${cita.telefono}"></span></p>
@@ -47,6 +48,19 @@
         <p><strong>Precio:</strong> <span th:text="${cita.tipoLavado.precio + '€'}"></span></p>
         <p><strong>Fecha:</strong> <span th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}"></span></p>
         <p><strong>Hora:</strong> <span th:text="${#temporals.format(cita.hora, 'HH:mm')}"></span></p>
+      </div>
+
+      <div th:if="${cita}" class="important-note" style="border-left: 4px solid #1e88e5;">
+        <h3>Pago anticipado por Bizum</h3>
+        <p>Para confirmar tu cita, haz un Bizum del 50% del servicio en las próximas 24 horas:</p>
+        <ul>
+          <li><strong>Importe:</strong>
+            <span th:text="${#numbers.formatDecimal(cita.tipoLavado.precio / 2, 1, 2, 'COMMA') + ' €'}"></span></li>
+          <li><strong>Número de Bizum:</strong> 658 527 186</li>
+          <li><strong>Concepto:</strong> <strong th:text="${'Reserva ' + cita.id}"></strong>
+            (escríbelo tal cual para que podamos identificar tu pago)</li>
+        </ul>
+        <p>Si no recibimos el pago en 24 horas, la reserva podría cancelarse.</p>
       </div>
 
       <p>Hemos enviado un email con los detalles de tu reserva a la dirección proporcionada. Por favor, asegúrate de

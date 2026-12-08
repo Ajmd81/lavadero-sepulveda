@@ -40,9 +40,10 @@
         <h4>Información de Pago Anticipado</h4>
         <p>Para confirmar su cita, es necesario realizar un pago anticipado del 50% del valor del servicio mediante
           Bizum.</p>
-        <p><strong>Importe a pagar:</strong> <span th:text="${cita.tipoLavado.precio / 2 + '€'}">11.50€</span></p>
+        <p><strong>Importe a pagar:</strong> <span th:text="${#numbers.formatDecimal(cita.tipoLavado.precio / 2, 1, 2, 'COMMA') + ' €'}">11,50 €</span></p>
         <p><strong>Número de Bizum:</strong> 658 527 186</p>
-        <p><strong>Concepto:</strong> "Reserva" + Número de reserva (<span th:text="${cita.id}">12345</span>)</p>
+        <p><strong>Concepto:</strong> <strong th:text="${'Reserva ' + cita.id}">Reserva 12345</strong>
+          (escríbalo tal cual para que podamos identificar su pago)</p>
         <p>Una vez realizado el pago, su cita quedará confirmada. En caso de no realizar el pago en las próximas 24
           horas, la reserva podría ser cancelada.</p>
       </div>
