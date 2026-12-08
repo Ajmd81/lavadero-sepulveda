@@ -70,6 +70,13 @@ const Calendario = () => {
     cargarCitas(); 
   }, []);
 
+  // Recargar cuando una alarma de llegada cambia el estado de una cita
+  useEffect(() => {
+    const recargar = () => cargarCitas();
+    window.addEventListener('citas-actualizadas', recargar);
+    return () => window.removeEventListener('citas-actualizadas', recargar);
+  }, []);
+
   useEffect(() => {
     agruparCitasPorMes();
     cargarDiasCerradosDelMes();

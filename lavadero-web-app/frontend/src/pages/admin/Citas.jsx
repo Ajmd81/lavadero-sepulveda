@@ -56,6 +56,13 @@ const Citas = () => {
     cargarHorariosConfiguracion();
   }, [currentPage, pageSize]);
 
+  // Recargar cuando una alarma de llegada cambia el estado de una cita
+  useEffect(() => {
+    const recargar = () => cargarCitas();
+    window.addEventListener('citas-actualizadas', recargar);
+    return () => window.removeEventListener('citas-actualizadas', recargar);
+  }, [currentPage, pageSize]);
+
   // Catálogo de marcas y modelos (solo una vez)
   useEffect(() => {
     api.get('/vehicle/brands-models')

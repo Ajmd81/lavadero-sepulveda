@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { LogOut, Menu, X, ChevronRight } from 'lucide-react';
+import AlarmasCitas from '../AlarmasCitas';
 
 const AdminLayout = () => {
   const { user, logout } = useAuth();
@@ -160,6 +161,9 @@ const AdminLayout = () => {
           <Outlet />
         </div>
       </main>
+
+      {/* Avisos de llegada a los 15 y 45 minutos de cada cita (en cualquier página del panel) */}
+      <AlarmasCitas />
     </div>
   );
 };
