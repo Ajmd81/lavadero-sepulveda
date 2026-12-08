@@ -45,7 +45,8 @@ public interface FacturaRepository extends JpaRepository<Factura, Long> {
     // Evita LazyInitializationException al serializar fuera de sesión JPA.
     // La countQuery separada es obligatoria cuando hay JOIN FETCH + Pageable.
     @Query(
-        value       = "SELECT DISTINCT f FROM Factura f LEFT JOIN FETCH f.lineas ORDER BY f.numero DESC",
+        // Sin ORDER BY fijo: el orden lo decide el Pageable (fecha o número)
+        value       = "SELECT DISTINCT f FROM Factura f LEFT JOIN FETCH f.lineas",
         countQuery  = "SELECT COUNT(DISTINCT f) FROM Factura f"
     )
     Page<Factura> findAllWithLineas(Pageable pageable);

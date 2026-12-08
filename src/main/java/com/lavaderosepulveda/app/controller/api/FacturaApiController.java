@@ -60,16 +60,13 @@ public class FacturaApiController {
             @RequestParam(value = "size", required = false, defaultValue = "20") int size,
             @RequestParam(value = "ordenar", required = false, defaultValue = "numero") String ordenar) {
 
-        // Configurar ordenamiento
-        Sort.Direction direction = Sort.Direction.DESC;
-        String orderByField = "numero";
+        // Configurar ordenamiento (siempre de más reciente a más antigua).
+        // Por fecha: a igual fecha, la de número más alto primero.
+        Sort sort = "fecha".equalsIgnoreCase(ordenar)
+                ? Sort.by(Sort.Direction.DESC, "fecha", "numeroSecuencial", "id")
+                : Sort.by(Sort.Direction.DESC, "numero");
 
-        if ("fecha".equalsIgnoreCase(ordenar)) {
-            orderByField = "fecha";
-            direction = Sort.Direction.DESC;
-        }
-
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, orderByField));
+        Pageable pageable = PageRequest.of(page, size, sort);
         Page<Factura> pageFacturas = facturaRepository.findAllWithLineas(pageable);
 
         // Convertir a DTO

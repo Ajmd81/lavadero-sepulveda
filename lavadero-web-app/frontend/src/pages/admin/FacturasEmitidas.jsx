@@ -242,7 +242,8 @@ const FacturasEmitidas = () => {
   const cargarFacturas = async (page = 0) => {
     setLoading(true);
     try {
-      const response = await facturaService.getAll(page, 20, "numero");
+      // Más reciente primero
+      const response = await facturaService.getAll(page, 20, "fecha");
       const data = response.data;
 
       if (data && data.content && Array.isArray(data.content)) {
@@ -731,11 +732,8 @@ const FacturasEmitidas = () => {
         alert("✅ Factura creada correctamente");
 
         cerrarModal();
-        // Cargar la última página para ver la nueva factura
-        // Primero cargar página 0 para actualizar totalPaginas
-        const response = await facturaService.getAll(0, 20, "numero");
-        const nuevoTotal = response.data?.totalPages || 1;
-        await cargarFacturas(Math.max(0, nuevoTotal - 1));
+        // Las más recientes están en la primera página
+        await cargarFacturas(0);
       }
     } catch (err) {
       console.error("❌ Error al guardar factura:", err);
