@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <title th:text="${titulo}">Lavadero Sepúlveda</title>
+</head>
+<!-- Estilos en línea: Gmail y otros clientes ignoran las hojas de estilo -->
+<body style="margin:0;padding:0;background-color:#eef2f6;font-family:Arial,Helvetica,sans-serif;color:#333333;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#eef2f6;padding:20px 0;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0"
+                   style="max-width:600px;width:100%;background-color:#ffffff;border-radius:6px;overflow:hidden;">
+                <tr>
+                    <td style="background-color:#0099ff;padding:20px;text-align:center;color:#ffffff;">
+                        <div style="font-size:20px;font-weight:bold;">Lavadero Sepúlveda</div>
+                        <div style="font-size:15px;margin-top:4px;" th:text="${titulo}">Título</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:24px 24px 8px 24px;font-size:15px;line-height:1.6;">
+                        <p style="margin:0 0 12px 0;" th:if="${nombre}">Hola <strong th:text="${nombre}">cliente</strong>,</p>
+                        <th:block th:each="linea : ${lineas}">
+                            <p style="margin:0 0 8px 0;" th:if="${!#strings.isEmpty(linea)}" th:text="${linea}">texto</p>
+                            <div style="height:8px;" th:if="${#strings.isEmpty(linea)}"></div>
+                        </th:block>
+                    </td>
+                </tr>
+                <tr th:if="${detalles != null and !detalles.isEmpty()}">
+                    <td style="padding:8px 24px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="background-color:#f5f7fa;border:1px solid #dde3ea;border-radius:5px;">
+                            <tr th:each="d : ${detalles}">
+                                <td style="padding:8px 12px;font-size:14px;color:#666666;width:40%;" th:text="${d.key}">Campo</td>
+                                <td style="padding:8px 12px;font-size:14px;font-weight:bold;" th:text="${d.value}">Valor</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr th:if="${ctaUrl}">
+                    <td align="center" style="padding:16px 24px;">
+                        <a th:href="${ctaUrl}" th:text="${ctaTexto}"
+                           style="display:inline-block;background-color:#0099ff;color:#ffffff;text-decoration:none;
+                                  padding:12px 24px;border-radius:5px;font-weight:bold;font-size:15px;">Reservar</a>
+                    </td>
+                </tr>
+                <tr th:if="${nota}">
+                    <td style="padding:8px 24px;font-size:13px;color:#666666;" th:text="${nota}">Nota</td>
+                </tr>
+                <tr>
+                    <td style="padding:20px 24px;font-size:12px;color:#888888;border-top:1px solid #eeeeee;">
+                        Lavadero Sepúlveda · C/ Ingeniero Ruiz de Azúa s/n, Local 8 · Córdoba<br>
+                        Teléfono y WhatsApp: <a href="tel:+34658527186" style="color:#0099ff;">658 527 186</a> ·
+                        <a href="https://lavaderosepulveda.es" style="color:#0099ff;">lavaderosepulveda.es</a>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

@@ -36,7 +36,7 @@ public class ReminderSchedulerService {
      * Tarea programada que se ejecuta todos los días a las 9:00 AM
      * para enviar recordatorios de citas del día siguiente
      */
-    @Scheduled(cron = "${app.recordatorios.cron:0 0 9 * * ?}") // Todos los días a las 9:00 AM por defecto
+    @Scheduled(cron = "${app.recordatorios.cron:0 0 9 * * ?}", zone = "Europe/Madrid") // 9:00 hora de España
     public void enviarRecordatoriosCitas() {
         if (!recordatoriosEnabled) {
             logger.info("El envío de recordatorios está desactivado");
@@ -45,11 +45,12 @@ public class ReminderSchedulerService {
 
         logger.info("Iniciando envío de recordatorios de citas...");
 
-        // Obtener fecha de mañana
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        // Mañana en hora de España (Railway corre en UTC)
+        LocalDate tomorrow = LocalDate.now(java.time.ZoneId.of("Europe/Madrid")).plusDays(1);
 
-        // Buscar todas las citas para mañana
-        List<Cita> citasMañana = citaRepository.findByFecha(tomorrow);
+        // Solo citas PENDIENTES o CONFIRMADAS y sin recordatorio enviado
+        // (antes se avisaba también a citas canceladas)
+        List<Cita> citasMañana = citaRepository.findCitasParaRecordatorio(tomorrow);
 
         if (citasMañana.isEmpty()) {
             logger.info("No hay citas programadas para mañana {}", tomorrow);
@@ -62,6 +63,8 @@ public class ReminderSchedulerService {
         for (Cita cita : citasMañana) {
             try {
                 emailService.enviarRecordatorioCita(cita);
+                cita.setRecordatorioEnviado(true);
+                citaRepository.save(cita);
                 logger.info("Recordatorio enviado para la cita ID: {}, Cliente: {}", cita.getId(), cita.getNombre());
             } catch (Exception e) {
                 logger.error("Error al enviar recordatorio para la cita ID: {}, Error: {}", cita.getId(), e.getMessage());

@@ -66,9 +66,15 @@ public class AnthropicClient {
      */
     public JsonNode crearMensaje(String systemEstatico, String systemDinamico,
                                  ArrayNode tools, ArrayNode messages) {
+        return crearMensaje(systemEstatico, systemDinamico, tools, messages, maxTokens);
+    }
+
+    /** Igual que el anterior pero con un límite de tokens propio (p. ej. informes más largos). */
+    public JsonNode crearMensaje(String systemEstatico, String systemDinamico,
+                                 ArrayNode tools, ArrayNode messages, int maxTokensRespuesta) {
         ObjectNode body = mapper.createObjectNode();
         body.put("model", model);
-        body.put("max_tokens", maxTokens);
+        body.put("max_tokens", maxTokensRespuesta);
 
         ArrayNode system = body.putArray("system");
         ObjectNode bloqueFijo = system.addObject();
@@ -79,7 +85,7 @@ public class AnthropicClient {
         bloqueDinamico.put("type", "text");
         bloqueDinamico.put("text", systemDinamico);
 
-        body.set("tools", tools);
+        if (tools != null && !tools.isEmpty()) body.set("tools", tools);
         body.set("messages", messages);
 
         try {
