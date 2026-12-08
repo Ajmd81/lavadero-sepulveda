@@ -98,8 +98,8 @@ const MiPerfil = () => {
       return;
     }
 
-    if (passwordForm.passwordNueva.length < 6) {
-      alert('❌ La contraseña debe tener al menos 6 caracteres');
+    if (passwordForm.passwordNueva.length < 10) {
+      alert('❌ La contraseña debe tener al menos 10 caracteres');
       return;
     }
 
@@ -272,7 +272,7 @@ const MiPerfil = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nueva Contraseña * <span className="text-gray-400">(mín. 6 caracteres)</span>
+                Nueva Contraseña * <span className="text-gray-400">(mín. 10 caracteres)</span>
               </label>
               <input
                 type="password"
@@ -283,7 +283,7 @@ const MiPerfil = () => {
                 }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500"
                 required
-                minLength={6}
+                minLength={10}
               />
             </div>
 
@@ -300,7 +300,7 @@ const MiPerfil = () => {
                 }
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500"
                 required
-                minLength={6}
+                minLength={10}
               />
             </div>
 

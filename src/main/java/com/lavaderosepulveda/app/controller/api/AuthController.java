@@ -15,6 +15,7 @@ import com.lavaderosepulveda.app.security.LoginRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -123,7 +124,9 @@ public class AuthController {
     // ─── OBTENER PERFIL ───────────────────────────────────────────────────────
 
     @GetMapping("/perfil")
-    public ResponseEntity<?> getPerfil(@RequestParam String username) {
+    public ResponseEntity<?> getPerfil(Authentication authentication) {
+        // El usuario sale del token, no de un parámetro: así nadie puede leer el perfil de otro
+        String username = authentication.getName();
         Optional<Usuario> usuarioOpt = usuarioRepository.findByUsername(username);
         if (usuarioOpt.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("error", "Usuario no encontrado"));
@@ -143,8 +146,9 @@ public class AuthController {
     // ─── ACTUALIZAR DATOS PERSONALES ──────────────────────────────────────────
 
     @PutMapping("/perfil/datos")
-    public ResponseEntity<?> actualizarDatos(@RequestBody Map<String, String> payload) {
-        String username = payload.get("username");
+    public ResponseEntity<?> actualizarDatos(@RequestBody Map<String, String> payload,
+                                             Authentication authentication) {
+        String username = authentication.getName();
         String nombreCompleto = payload.get("nombreCompleto");
         String email = payload.get("email");
         String dni = payload.get("dni");
@@ -179,8 +183,9 @@ public class AuthController {
     // ─── CAMBIAR USERNAME ─────────────────────────────────────────────────────
 
     @PutMapping("/perfil/username")
-    public ResponseEntity<?> cambiarUsername(@RequestBody Map<String, String> payload) {
-        String currentUsername = payload.get("currentUsername");
+    public ResponseEntity<?> cambiarUsername(@RequestBody Map<String, String> payload,
+                                             Authentication authentication) {
+        String currentUsername = authentication.getName();
         String nuevoUsername = payload.get("nuevoUsername");
 
         if (nuevoUsername == null || nuevoUsername.isBlank()) {
@@ -206,14 +211,15 @@ public class AuthController {
     // ─── CAMBIAR CONTRASEÑA ───────────────────────────────────────────────────
 
     @PutMapping("/perfil/password")
-    public ResponseEntity<?> cambiarPassword(@RequestBody Map<String, String> payload) {
-        String username = payload.get("username");
+    public ResponseEntity<?> cambiarPassword(@RequestBody Map<String, String> payload,
+                                            Authentication authentication) {
+        String username = authentication.getName();
         String passwordActual = payload.get("passwordActual");
         String passwordNueva = payload.get("passwordNueva");
 
-        if (passwordNueva == null || passwordNueva.length() < 6) {
+        if (passwordNueva == null || passwordNueva.length() < 10) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("error", "La contraseña debe tener al menos 6 caracteres"));
+                    .body(Map.of("error", "La contraseña debe tener al menos 10 caracteres"));
         }
 
         Optional<Usuario> usuarioOpt = usuarioRepository.findByUsername(username);
@@ -223,7 +229,7 @@ public class AuthController {
 
         Usuario usuario = usuarioOpt.get();
 
-        if (!passwordEncoder.matches(passwordActual, usuario.getPassword())) {
+        if (passwordActual == null || !passwordEncoder.matches(passwordActual, usuario.getPassword())) {
             return ResponseEntity.badRequest().body(Map.of("error", "La contraseña actual es incorrecta"));
         }
 
@@ -236,8 +242,6 @@ public class AuthController {
     // ─── HELPER ───────────────────────────────────────────────────────────────
 
     private String obtenerIpReal(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) return xff.split(",")[0].trim();
-        return request.getRemoteAddr();
+        return com.lavaderosepulveda.app.security.ClientIpResolver.obtenerIp(request);
     }
 }

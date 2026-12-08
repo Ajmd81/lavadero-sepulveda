@@ -37,7 +37,7 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${app.admin.username:admin}")
     private String adminUsername;
 
-    @Value("${app.admin.password:admin123}")
+    @Value("${app.admin.password:}")
     private String adminPassword;
 
     @Override
@@ -50,7 +50,17 @@ public class DataInitializer implements CommandLineRunner {
                 Usuario admin = new Usuario();
                 admin.setUsername(adminUsername);
                 admin.setNombreCompleto("Administrador Principal");
-                admin.setPassword(passwordEncoder.encode(adminPassword));
+                // Sin contraseña por defecto: si no se define APP_ADMIN_PASSWORD se genera
+                // una aleatoria y se muestra una sola vez en el log del primer arranque.
+                String passwordInicial = adminPassword;
+                if (passwordInicial == null || passwordInicial.isBlank()) {
+                    byte[] bytes = new byte[18];
+                    new java.security.SecureRandom().nextBytes(bytes);
+                    passwordInicial = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+                    logger.warn("⚠️  APP_ADMIN_PASSWORD no definida. Contraseña inicial generada para '{}': {}",
+                            adminUsername, passwordInicial);
+                }
+                admin.setPassword(passwordEncoder.encode(passwordInicial));
                 admin.setEmail("admin@lavaderosepulveda.com");
                 admin.setActivo(true);
                 usuarioRepository.save(admin);

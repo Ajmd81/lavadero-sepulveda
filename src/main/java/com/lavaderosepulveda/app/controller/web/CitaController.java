@@ -46,6 +46,17 @@ public class CitaController {
     @Autowired private CitaRateLimiter citaRateLimiter;
     @Autowired private HorarioDiaSemanaRepository horarioDiaSemanaRepository;
 
+    // ─── BINDING SEGURO DEL FORMULARIO PÚBLICO ─────────────────────────────────
+    // /guardar-cita enlaza el formulario directamente sobre la entidad Cita.
+    // Sin esta lista, un POST podría enviar id=5 (y sobrescribir la cita 5),
+    // estado, facturada, pagoAdelantado, etc.
+
+    @InitBinder("cita")
+    public void configurarBindingCita(org.springframework.web.bind.WebDataBinder binder) {
+        binder.setAllowedFields("nombre", "email", "telefono", "modeloVehiculo",
+                "tipoLavado", "fecha", "hora");
+    }
+
     // ─── PÁGINA PRINCIPAL ─────────────────────────────────────────────────────
 
     @GetMapping("/")
@@ -228,8 +239,6 @@ public class CitaController {
     }
 
     private String obtenerIpReal(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) return xff.split(",")[0].trim();
-        return request.getRemoteAddr();
+        return com.lavaderosepulveda.app.security.ClientIpResolver.obtenerIp(request);
     }
 }

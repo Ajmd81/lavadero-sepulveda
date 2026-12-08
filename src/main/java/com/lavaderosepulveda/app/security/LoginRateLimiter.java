@@ -5,13 +5,21 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class LoginRateLimiter {
 
-    // Un bucket por IP — se limpia automáticamente cuando el token se recarga
-    private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+    // Mapa acotado (LRU): como mucho MAX_ENTRADAS IPs en memoria, para que un
+    // atacante no pueda agotar la memoria generando claves nuevas.
+    private static final int MAX_ENTRADAS = 10_000;
+
+    private final Map<String, Bucket> buckets = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(256, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Bucket> eldest) {
+                    return size() > MAX_ENTRADAS;
+                }
+            });
 
     private Bucket crearBucket() {
         return Bucket.builder()

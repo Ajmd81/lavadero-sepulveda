@@ -1,3 +1,5 @@
+# Solo para desarrollo local. Las contraseñas van en un archivo .env (ignorado por git),
+# ver .env.example. NUNCA escribas contraseñas reales en este archivo.
 version: '3.8'
 
 services:
@@ -14,11 +16,11 @@ services:
     environment:
       - DB_URL=jdbc:mysql://mysql:3306/lavadero_db?allowPublicKeyRetrieval=true&useSSL=false
       - DB_USERNAME=root
-      - DB_PASSWORD=Sepulveda13
-      - MAIL_HOST=smtp.1and1.es
+      - DB_PASSWORD=${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env}
+      - MAIL_HOST=${MAIL_HOST:-smtp.1and1.es}
       - MAIL_PORT=587
-      - MAIL_USERNAME=contacto@lavaderosepulveda.es
-      - MAIL_PASSWORD=R1bHu8Nn%
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
     networks:
       - lavadero-network
     restart: unless-stopped
@@ -28,12 +30,12 @@ services:
     image: mysql:8.0
     container_name: lavadero-mysql
     environment:
-      - MYSQL_ROOT_PASSWORD=Sepulveda13
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env}
       - MYSQL_DATABASE=lavadero_db
       - MYSQL_CHARACTER_SET_SERVER=utf8mb4
       - MYSQL_COLLATION_SERVER=utf8mb4_unicode_ci
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     networks:
@@ -46,7 +48,7 @@ services:
     image: phpmyadmin/phpmyadmin
     container_name: lavadero-phpmyadmin
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     environment:
       - PMA_HOST=mysql
       - PMA_PORT=3306

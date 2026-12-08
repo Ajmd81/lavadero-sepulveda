@@ -251,12 +251,23 @@ public class CitaApiController {
             }
         }
 
-        logger.info("Recibida solicitud para crear cita: {}", citaDTO);
+        logger.info("Recibida solicitud para crear cita: fecha={}, hora={}", citaDTO.getFecha(), citaDTO.getHora());
         Cita cita = citaMapper.toEntity(citaDTO);
+
+        // ③ Una creación nunca reutiliza un ID: si llegara uno, save() sobrescribiría
+        //    la cita existente con ese ID.
+        cita.setId(null);
+
+        // ④ Sin login, el estado y los datos de pago no los decide quien llama.
+        if (!esUsuarioAutenticado()) {
+            cita.setEstado(EstadoCita.PENDIENTE);
+            cita.setPagoAdelantado(false);
+            cita.setReferenciaPago(null);
+        }
+
+        // crearCita() ya envía el email de confirmación de forma asíncrona
         Cita nuevaCita = citaService.crearCita(cita);
         logger.info("Cita creada exitosamente con ID: {}", nuevaCita.getId());
-
-        enviarEmailConfirmacionSiEsPosible(nuevaCita);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(citaMapper.toDTO(nuevaCita));
     }
@@ -545,19 +556,15 @@ public class CitaApiController {
 
     // ─── HELPERS PRIVADOS ─────────────────────────────────────────────────────
 
-    private void enviarEmailConfirmacionSiEsPosible(Cita cita) {
-        if (emailService != null && cita.getEmail() != null && !cita.getEmail().trim().isEmpty()) {
-            try {
-                emailService.enviarEmailConfirmacion(cita.getId());
-            } catch (Exception e) {
-                logger.warn("Error email confirmación {}: {}", cita.getEmail(), e.getMessage());
-            }
-        }
+    private boolean esUsuarioAutenticado() {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        return auth != null
+                && auth.isAuthenticated()
+                && !(auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken);
     }
 
     private String obtenerIpReal(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) return xff.split(",")[0].trim();
-        return request.getRemoteAddr();
+        return com.lavaderosepulveda.app.security.ClientIpResolver.obtenerIp(request);
     }
 }
