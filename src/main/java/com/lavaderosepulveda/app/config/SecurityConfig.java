@@ -23,11 +23,17 @@ import java.util.List;
 
 /**
  * Configuración de seguridad centralizada para la aplicación.
- * 
+ *
  * Estructura de acceso:
- * 1. PÚBLICOS: /api/auth/**, /api/vehicle/**, /api/dias-cerrados/**, /api/enums/**, /api/citas (GET/POST)
- * 2. PROTEGIDOS: Todo /api/** excepto los públicos (requiere JWT)
- * 3. ADMIN: /admin/** (requiere sesión + rol ADMIN)
+ * 1. PÚBLICOS (API):
+ *    - /api/auth/login, /api/auth/logout
+ *    - GET  /api/vehicle/**, /api/dias-cerrados/**, /api/enums/**
+ *    - GET  /api/citas/horarios-disponibles  (solo huecos, sin datos personales)
+ *    - POST /api/citas                       (crear cita desde la web)
+ *    - POST /api/chatbot/message
+ * 2. PROTEGIDOS: Todo /api/** restante requiere JWT
+ *    (incluye GET /api/citas, que devuelve datos personales de clientes)
+ * 3. ADMIN: /admin/** (requiere sesión)
  * 4. ESTÁTICOS: /css/**, /js/**, etc.
  * 5. SEO: /robots.txt, /sitemap.xml y URLs antiguas (.html) que redirigen con 301
  */
@@ -94,24 +100,24 @@ public class SecurityConfig {
                         ))
                 )
 
-                // ─── AUTORIZACIÓN (CONSOLIDADA - Sin duplicación) ──────────────────
+                // ─── AUTORIZACIÓN ──────────────────────────────────────────────────
                 .authorizeHttpRequests(authz -> authz
-                        // 1️⃣ PÚBLICOS - API sin autenticación
-                        // ───────────────────────────────────
+                        // 1️⃣ PÚBLICOS - API sin autenticación (solo los métodos necesarios)
+                        // ──────────────────────────────────────────────────────────────
                         .requestMatchers("/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/logout").permitAll()
-                        .requestMatchers("/api/vehicle/**").permitAll()
-                        .requestMatchers("/api/dias-cerrados/**").permitAll()
-                        .requestMatchers("/api/enums/**").permitAll()  // ✅ TIPOS DE PAGO Y LAVADO
-                        .requestMatchers("/api/citas").permitAll()  // GET citas públicas
-                        .requestMatchers("/api/citas/horarios-disponibles").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/citas").permitAll()  // POST crear cita pública
-                        .requestMatchers("/api/chatbot/message").permitAll()
-                        
+                        .requestMatchers(HttpMethod.GET, "/api/vehicle/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/dias-cerrados/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/enums/**").permitAll()  // Tipos de pago y lavado
+                        .requestMatchers(HttpMethod.GET, "/api/citas/horarios-disponibles").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/citas").permitAll()    // Crear cita pública
+                        .requestMatchers(HttpMethod.POST, "/api/chatbot/message").permitAll()
+
                         // 2️⃣ PROTEGIDOS - Todo /api/** restante requiere JWT
+                        //    (GET /api/citas, escritura en dias-cerrados, etc.)
                         // ─────────────────────────────────────────────────
-                        .requestMatchers("/api/**").authenticated()  // ✅ UNA SOLA VEZ
-                        
+                        .requestMatchers("/api/**").authenticated()
+
                         // 3️⃣ PÚBLICOS - Páginas Thymeleaf
                         // ─────────────────────────────────
                         .requestMatchers(
@@ -126,7 +132,7 @@ public class SecurityConfig {
                                 "/tarifas",
                                 "/policy"
                         ).permitAll()
-                        
+
                         // 4️⃣ ESTÁTICOS
                         // ──────────────
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
@@ -148,16 +154,16 @@ public class SecurityConfig {
                                 "/reservas.html",
                                 "/cita.html"
                         ).permitAll()
-                        
-                        // 5️⃣ ADMIN - Requiere sesión + rol ADMIN
-                        // ───────────────────────────────────────
+
+                        // 5️⃣ ADMIN - Requiere sesión
+                        // ───────────────────────────
                         .requestMatchers("/admin/**").authenticated()
-                        
+
                         // 6️⃣ LO DEMÁS
                         // ───────────
                         .anyRequest().permitAll()
                 )
-                
+
                 // ─── Form Login (para /admin/**) ───────────────────────────────────
                 .formLogin(form -> form
                         .loginPage("/admin/login")
@@ -166,7 +172,7 @@ public class SecurityConfig {
                         .failureUrl("/admin/login?error=true")
                         .permitAll()
                 )
-                
+
                 // ─── Logout ───────────────────────────────────────────────────────
                 .logout(logout -> logout
                         .logoutUrl("/admin/logout")
@@ -175,10 +181,10 @@ public class SecurityConfig {
                         .deleteCookies("JSESSIONID")
                         .permitAll()
                 )
-                
+
                 // ─── CSRF (Deshabilitado para API, habilitado para form login) ─────
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
-                
+
                 // ─── JWT Filter (ANTES de UsernamePasswordAuthenticationFilter) ─────
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
