@@ -114,6 +114,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/citas/horarios-disponibles").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/citas").permitAll()    // Crear cita pública
                         .requestMatchers(HttpMethod.POST, "/api/chatbot/message").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/chatbot/modo").permitAll()   // Agente IA activo o no
 
                         // 2️⃣ PROTEGIDOS - Todo /api/** restante requiere JWT
                         //    (GET /api/citas, escritura en dias-cerrados, etc.)
