@@ -12,7 +12,9 @@ import citaService from '../services/citaService';
  *        · Sí → EN_PROCESO
  *        · No → NO_PRESENTADO (pasados 15 minutos sin presentarse, la cita se anula)
  *
- * 2) FIN — 45 min después de marcarla EN_PROCESO:
+ * 2) FIN — después de marcarla EN_PROCESO:
+ *        · Lavados: a los 45 minutos
+ *        · Limpiezas de tapicería: a las 3 horas
  *      "¿Ha terminado el lavado?"
  *        · Sí → COMPLETADA
  *        · Todavía no → se vuelve a preguntar 15 min después
@@ -22,6 +24,7 @@ import citaService from '../services/citaService';
 
 const MINUTOS_LLEGADA = 15;
 const MINUTOS_LAVADO = 45;
+const MINUTOS_TAPICERIA = 180;
 const MINUTOS_POSPONER_FIN = 15;
 const ESTADOS_EN_ESPERA = ['PENDIENTE', 'CONFIRMADA'];
 
@@ -31,6 +34,14 @@ const nombreServicio = (tipo) => {
   const texto = String(tipo).replace(/_/g, ' ').toLowerCase();
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 };
+
+// Tiempo hasta preguntar si ha terminado: las tapicerías (TAPICERIA_*) tardan mucho más
+const esTapiceria = (tipo) => String(tipo || '').startsWith('TAPICERIA');
+const minutosHastaFin = (cita) => (esTapiceria(cita.tipoLavado) ? MINUTOS_TAPICERIA : MINUTOS_LAVADO);
+
+// "120" → "2 horas", "45" → "45 minutos"
+const textoDuracion = (minutos) =>
+  minutos % 60 === 0 ? `${minutos / 60} hora${minutos === 60 ? '' : 's'}` : `${minutos} minutos`;
 
 // "HH:mm" de hoy → Date
 const horaDeHoy = (ahora, hhmm) => {
@@ -144,9 +155,10 @@ const AlarmasCitas = () => {
         vence.setMinutes(vence.getMinutes() + MINUTOS_LLEGADA);
         if (ahora >= vence) lista.push({ cita, tipo: 'llegada', vence });
       } else if (cita.estado === 'EN_PROCESO') {
-        // 45 min desde que se marcó la llegada (si no consta, desde la hora de la cita)
+        // 45 min (lavados) o 3 h (tapicerías) desde que se marcó la llegada
+        // (si no consta, desde la hora de la cita)
         const vence = horaDeHoy(ahora, cita.horaInicio || cita.hora);
-        vence.setMinutes(vence.getMinutes() + MINUTOS_LAVADO);
+        vence.setMinutes(vence.getMinutes() + minutosHastaFin(cita));
         const pospuestaHasta = Number(pospuestas[cita.id]) || 0;
         if (ahora >= vence && ahora.getTime() >= pospuestaHasta) lista.push({ cita, tipo: 'fin', vence });
       }
@@ -164,7 +176,9 @@ const AlarmasCitas = () => {
       avisadas.current.add(id);
       sonarAlarma();
       notificarEscritorio(
-        tipo === 'llegada' ? '¿Ha llegado el cliente?' : '¿Ha terminado el lavado?',
+        tipo === 'llegada'
+          ? '¿Ha llegado el cliente?'
+          : esTapiceria(cita.tipoLavado) ? '¿Ha terminado la tapicería?' : '¿Ha terminado el lavado?',
         `Reserva ${cita.id} · ${cita.nombre} · ${String(cita.hora).slice(0, 5)}`
       );
     });
@@ -214,12 +228,14 @@ const AlarmasCitas = () => {
           <BellRing className="animate-bounce" size={28} />
           <div>
             <p className="text-lg font-bold">
-              {esLlegada ? '¿Ha llegado el cliente?' : '¿Ha terminado el lavado?'}
+              {esLlegada
+                ? '¿Ha llegado el cliente?'
+                : esTapiceria(cita.tipoLavado) ? '¿Ha terminado la tapicería?' : '¿Ha terminado el lavado?'}
             </p>
             <p className="text-sm opacity-90">
               {esLlegada
                 ? `Han pasado ${MINUTOS_LLEGADA} minutos: si no ha llegado, la cita queda anulada`
-                : `Lleva ${MINUTOS_LAVADO} minutos o más en proceso${cita.horaInicio ? ` (desde las ${cita.horaInicio})` : ''}`}
+                : `Lleva ${textoDuracion(minutosHastaFin(cita))} o más en proceso${cita.horaInicio ? ` (desde las ${cita.horaInicio})` : ''}`}
             </p>
           </div>
         </div>
