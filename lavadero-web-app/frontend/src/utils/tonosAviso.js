@@ -1,6 +1,9 @@
 /**
  * Tonos de los avisos de citas, generados con Web Audio (sin archivos de sonido).
  *
+ * Además se puede usar una canción propia (MP3, M4A…), que se guarda en este
+ * navegador (IndexedDB) y suena como máximo SEGUNDOS_CANCION segundos.
+ *
  * Los ajustes (tono, volumen y repetición) se guardan en el navegador, así que
  * cada ordenador o móvil puede tener los suyos.
  *
@@ -16,6 +19,7 @@ export const TONOS = [
   { id: 'melodia', nombre: 'Melodía' },
   { id: 'alarma', nombre: 'Alarma insistente' },
   { id: 'pitido', nombre: 'Pitido corto' },
+  { id: 'cancion', nombre: 'Canción propia' },
   { id: 'ninguno', nombre: 'Sin sonido' },
 ];
 
@@ -23,9 +27,13 @@ export const AJUSTES_POR_DEFECTO = {
   tono: 'campana',
   volumen: 0.8, // 0 a 1
   repetir: true, // repetir cada 30 s mientras el aviso siga sin contestar
+  cancionNombre: null, // nombre del archivo de la canción propia
+  cancionInicio: 0, // segundo de la canción en el que empieza a sonar
 };
 
 export const SEGUNDOS_REPETICION = 30;
+export const SEGUNDOS_CANCION = 20;
+export const MAX_MB_CANCION = 15;
 
 export const leerAjustesAviso = () => {
   try {
@@ -138,6 +146,111 @@ const obtenerContexto = () => {
   return contexto;
 };
 
+// ─── Canción propia (guardada en IndexedDB) ─────────────────────────────────
+
+const BD_NOMBRE = 'lavadero-avisos';
+const BD_ALMACEN = 'archivos';
+const BD_CLAVE_CANCION = 'cancion';
+
+let cancionEnMemoria = null; // { blob, url } de la canción ya leída
+
+const abrirBD = () =>
+  new Promise((resolve, reject) => {
+    const peticion = indexedDB.open(BD_NOMBRE, 1);
+    peticion.onupgradeneeded = () => peticion.result.createObjectStore(BD_ALMACEN);
+    peticion.onsuccess = () => resolve(peticion.result);
+    peticion.onerror = () => reject(peticion.error);
+  });
+
+const operacionBD = async (modo, accion) => {
+  const bd = await abrirBD();
+  return new Promise((resolve, reject) => {
+    const tx = bd.transaction(BD_ALMACEN, modo);
+    const peticion = accion(tx.objectStore(BD_ALMACEN));
+    tx.oncomplete = () => { bd.close(); resolve(peticion?.result); };
+    tx.onerror = () => { bd.close(); reject(tx.error); };
+  });
+};
+
+/** Guarda la canción (File de un <input type="file">). Lanza Error con un mensaje para el usuario. */
+export const guardarCancion = async (archivo) => {
+  if (!archivo) throw new Error('No se ha elegido ningún archivo');
+  if (!archivo.type.startsWith('audio/')) throw new Error('El archivo no es de audio (usa un MP3, M4A, WAV u OGG)');
+  if (archivo.size > MAX_MB_CANCION * 1024 * 1024) {
+    throw new Error(`La canción ocupa más de ${MAX_MB_CANCION} MB`);
+  }
+  // Comprobar que el navegador la puede reproducir
+  await new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(archivo);
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    audio.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(); };
+    audio.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Este navegador no puede reproducir ese archivo')); };
+    audio.src = url;
+  });
+  await operacionBD('readwrite', (almacen) => almacen.put(archivo, BD_CLAVE_CANCION));
+  cancionEnMemoria = null;
+};
+
+export const borrarCancion = async () => {
+  await operacionBD('readwrite', (almacen) => almacen.delete(BD_CLAVE_CANCION));
+  cancionEnMemoria = null;
+};
+
+const leerCancion = async () => {
+  if (cancionEnMemoria) return cancionEnMemoria;
+  const blob = await operacionBD('readonly', (almacen) => almacen.get(BD_CLAVE_CANCION));
+  if (!blob) return null;
+  cancionEnMemoria = { blob, url: URL.createObjectURL(blob) };
+  return cancionEnMemoria;
+};
+
+let audioActual = null;
+let temporizadorCancion = null;
+
+/** Para la canción que esté sonando (por ejemplo, al contestar el aviso). */
+export const detenerTono = () => {
+  clearTimeout(temporizadorCancion);
+  if (audioActual) {
+    audioActual.pause();
+    audioActual = null;
+  }
+};
+
+const reproducirCancion = async (volumen, inicio) => {
+  const cancion = await leerCancion();
+  if (!cancion) {
+    // Sin canción guardada: suena la campana para no quedarse sin aviso
+    reproducirTono('campana', volumen);
+    return;
+  }
+  if (audioActual && !audioActual.paused) return; // ya está sonando
+
+  detenerTono();
+  const audio = new Audio(cancion.url);
+  audio.volume = volumen;
+  audioActual = audio;
+  audio.addEventListener('loadedmetadata', () => {
+    if (inicio > 0 && inicio < audio.duration) audio.currentTime = inicio;
+  }, { once: true });
+  await audio.play();
+
+  // Como máximo SEGUNDOS_CANCION segundos, bajando el volumen en el último
+  const pasos = 10;
+  temporizadorCancion = setTimeout(() => {
+    let paso = 0;
+    const bajar = setInterval(() => {
+      paso += 1;
+      if (audioActual !== audio || paso >= pasos) {
+        clearInterval(bajar);
+        if (audioActual === audio) detenerTono();
+        return;
+      }
+      audio.volume = volumen * (1 - paso / pasos);
+    }, 100);
+  }, (SEGUNDOS_CANCION - 1) * 1000);
+};
+
 /**
  * Reproduce un tono. Sin argumentos usa los ajustes guardados.
  * Devuelve false si el navegador no lo permite.
@@ -147,8 +260,14 @@ export const reproducirTono = (tonoId, volumen) => {
     const ajustes = leerAjustesAviso();
     const id = tonoId ?? ajustes.tono;
     const vol = Math.min(1, Math.max(0, volumen ?? ajustes.volumen));
-    const patron = PATRONES[id] || PATRONES[AJUSTES_POR_DEFECTO.tono];
     if (id === 'ninguno' || vol === 0) return true;
+
+    if (id === 'cancion') {
+      reproducirCancion(vol, Number(ajustes.cancionInicio) || 0).catch(() => {});
+      return true;
+    }
+
+    const patron = PATRONES[id] || PATRONES[AJUSTES_POR_DEFECTO.tono];
 
     const ctx = obtenerContexto();
     if (!ctx) return false;

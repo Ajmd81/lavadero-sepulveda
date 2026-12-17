@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { BellRing, Phone, Play, UserX, Clock, Loader2, CheckCircle } from 'lucide-react';
 import citaService from '../services/citaService';
-import { leerAjustesAviso, reproducirTono, SEGUNDOS_REPETICION } from '../utils/tonosAviso';
+import { leerAjustesAviso, reproducirTono, detenerTono, SEGUNDOS_REPETICION } from '../utils/tonosAviso';
 
 /**
  * Alarmas de citas (activas en todas las páginas del panel mientras esté abierto).
@@ -175,7 +175,10 @@ const AlarmasCitas = () => {
   // Repetir el tono cada 30 s mientras haya un aviso sin contestar (si está activado)
   const hayAviso = alarmas.length > 0;
   useEffect(() => {
-    if (!hayAviso) return undefined;
+    if (!hayAviso) {
+      detenerTono(); // por si suena una canción
+      return undefined;
+    }
     const intervalo = setInterval(() => {
       if (leerAjustesAviso().repetir) reproducirTono();
     }, SEGUNDOS_REPETICION * 1000);
@@ -189,6 +192,7 @@ const AlarmasCitas = () => {
   }, [alarmas.length]);
 
   const cambiarEstado = async (cita, estado) => {
+    detenerTono();
     setGuardando(true);
     setError(null);
     try {
@@ -208,6 +212,7 @@ const AlarmasCitas = () => {
   };
 
   const guardarRespuesta = (clave, valor) => {
+    detenerTono();
     const nuevas = { ...pospuestas, [clave]: valor };
     setPospuestas(nuevas);
     guardarPospuestas(hoy, nuevas);
