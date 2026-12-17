@@ -4,9 +4,10 @@ import axios from 'axios';
 import {
   Building2, FileText, Settings as SettingsIcon, Clock,
   Save, Upload, X, AlertCircle, CheckCircle, Edit2, Check,
-  Calendar, Plus, Trash2
+  Calendar, Plus, Trash2, Bell
 } from 'lucide-react';
 import api from '../../services/api';
+import AjustesAvisos from '../../components/AjustesAvisos';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
@@ -336,6 +337,7 @@ const Configuracion = () => {
     { id: 'horarios', label: 'Horarios Semana', icon: Clock },
     { id: 'dias-cerrados', label: '📅 Días Cerrados', icon: Calendar },
     { id: 'factura', label: 'Plantilla Facturas', icon: FileText },
+    { id: 'avisos', label: 'Avisos', icon: Bell },
     { id: 'sistema', label: 'Sistema', icon: SettingsIcon }
   ];
 
@@ -998,6 +1000,8 @@ const Configuracion = () => {
               )}
             </div>
           )}
+
+          {tabActiva === 'avisos' && <AjustesAvisos />}
 
           {tabActiva === 'sistema' && (
             <div>

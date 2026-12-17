@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { BellRing, Phone, Play, UserX, Clock, Loader2, CheckCircle } from 'lucide-react';
 import citaService from '../services/citaService';
+import { leerAjustesAviso, reproducirTono, SEGUNDOS_REPETICION } from '../utils/tonosAviso';
 
 /**
  * Alarmas de citas (activas en todas las páginas del panel mientras esté abierto).
@@ -70,30 +71,6 @@ const guardarPospuestas = (hoy, pospuestas) => {
     localStorage.setItem(claveDia(hoy), JSON.stringify(pospuestas));
   } catch {
     // sin almacenamiento: funciona igual, solo que al recargar vuelve a preguntar
-  }
-};
-
-// Pitido corto con Web Audio (no necesita archivos de sonido)
-const sonarAlarma = () => {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    [0, 0.35, 0.7].forEach((inicio) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime + inicio);
-      gain.gain.exponentialRampToValueAtTime(0.4, ctx.currentTime + inicio + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + inicio + 0.25);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(ctx.currentTime + inicio);
-      osc.stop(ctx.currentTime + inicio + 0.3);
-    });
-    setTimeout(() => ctx.close(), 1500);
-  } catch {
-    // el navegador puede bloquear el sonido hasta que se interactúe con la página
   }
 };
 
@@ -185,7 +162,7 @@ const AlarmasCitas = () => {
       const id = `${cita.id}-${tipo}-${pospuestas[cita.id] || ''}`;
       if (avisadas.current.has(id)) return;
       avisadas.current.add(id);
-      sonarAlarma();
+      reproducirTono();
       notificarEscritorio(
         tipo !== 'fin'
           ? tipo === 'llegada' ? '¿Ha llegado el cliente?' : 'El cliente aún no ha llegado (15 min)'
@@ -194,6 +171,16 @@ const AlarmasCitas = () => {
       );
     });
   }, [alarmas, pospuestas]);
+
+  // Repetir el tono cada 30 s mientras haya un aviso sin contestar (si está activado)
+  const hayAviso = alarmas.length > 0;
+  useEffect(() => {
+    if (!hayAviso) return undefined;
+    const intervalo = setInterval(() => {
+      if (leerAjustesAviso().repetir) reproducirTono();
+    }, SEGUNDOS_REPETICION * 1000);
+    return () => clearInterval(intervalo);
+  }, [hayAviso]);
 
   // Aviso en la pestaña del navegador mientras haya alarmas
   useEffect(() => {
