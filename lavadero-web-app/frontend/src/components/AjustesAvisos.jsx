@@ -4,6 +4,7 @@ import {
   TONOS,
   SEGUNDOS_REPETICION,
   SEGUNDOS_CANCION,
+  SEGUNDOS_REPETICION_CANCION,
   MAX_MB_CANCION,
   leerAjustesAviso,
   guardarAjustesAviso,
@@ -211,7 +212,9 @@ const AjustesAvisos = () => {
             <Repeat size={16} /> Repetir hasta que se conteste
           </span>
           <span className="block text-sm text-gray-500">
-            Vuelve a sonar cada {SEGUNDOS_REPETICION} segundos mientras el aviso siga en pantalla.
+            Vuelve a sonar cada{' '}
+            {ajustes.tono === 'cancion' ? SEGUNDOS_REPETICION_CANCION : SEGUNDOS_REPETICION} segundos
+            mientras el aviso siga en pantalla.
           </span>
         </span>
       </label>

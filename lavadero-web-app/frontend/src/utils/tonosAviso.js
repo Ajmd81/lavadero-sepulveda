@@ -32,7 +32,13 @@ export const AJUSTES_POR_DEFECTO = {
 };
 
 export const SEGUNDOS_REPETICION = 30;
-export const SEGUNDOS_CANCION = 20;
+export const SEGUNDOS_CANCION = 30;
+// La canción se repite tras una pausa de 15 s (los tonos cortos, cada 30 s)
+export const SEGUNDOS_REPETICION_CANCION = SEGUNDOS_CANCION + 15;
+
+/** Cada cuántos segundos se repite el aviso con el tono elegido. */
+export const segundosRepeticion = (ajustes = leerAjustesAviso()) =>
+  ajustes.tono === 'cancion' ? SEGUNDOS_REPETICION_CANCION : SEGUNDOS_REPETICION;
 export const MAX_MB_CANCION = 15;
 
 export const leerAjustesAviso = () => {
