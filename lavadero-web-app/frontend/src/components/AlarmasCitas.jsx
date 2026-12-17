@@ -7,10 +7,11 @@ import citaService from '../services/citaService';
 /**
  * Alarmas de citas (activas en todas las páginas del panel mientras esté abierto).
  *
- * 1) LLEGADA — 15 min después de la hora de la cita, si sigue PENDIENTE o CONFIRMADA:
- *      "¿Ha llegado el cliente?"
- *        · Sí → EN_PROCESO
- *        · No → NO_PRESENTADO (pasados 15 minutos sin presentarse, la cita se anula)
+ * 1) LLEGADA — si la cita sigue PENDIENTE o CONFIRMADA:
+ *      · A la hora de la cita: "¿Ha llegado el cliente?"
+ *          Sí → EN_PROCESO · Todavía no → se repite a los 15 minutos
+ *      · 15 min después, si sigue sin marcarse:
+ *          Sí → EN_PROCESO · No → NO_PRESENTADO (pasados 15 minutos sin presentarse, la cita se anula)
  *
  * 2) FIN — después de marcarla EN_PROCESO:
  *        · Lavados: a los 45 minutos
@@ -51,7 +52,9 @@ const horaDeHoy = (ahora, hhmm) => {
   return fecha;
 };
 
-// "Todavía no" del aviso de fin: { [idCita]: timestamp hasta el que se pospone }, por día
+// Respuestas "Todavía no", por día:
+//   · aviso de fin:     { [idCita]: timestamp hasta el que se pospone }
+//   · aviso de llegada: { ["llegada-" + idCita]: true }  (se repite a los 15 minutos)
 const claveDia = (hoy) => `alarmas-fin-lavado-${hoy}`;
 
 const leerPospuestas = (hoy) => {
@@ -151,9 +154,17 @@ const AlarmasCitas = () => {
       if (cita.fecha !== hoy || !cita.hora) return;
 
       if (ESTADOS_EN_ESPERA.includes(cita.estado)) {
-        const vence = horaDeHoy(ahora, cita.hora);
-        vence.setMinutes(vence.getMinutes() + MINUTOS_LLEGADA);
-        if (ahora >= vence) lista.push({ cita, tipo: 'llegada', vence });
+        const horaCita = horaDeHoy(ahora, cita.hora);
+        const limite = new Date(horaCita);
+        limite.setMinutes(limite.getMinutes() + MINUTOS_LLEGADA);
+
+        if (ahora >= limite) {
+          // 15 min sin marcar la llegada: último aviso, con la opción de NO PRESENTADO
+          lista.push({ cita, tipo: 'llegada-final', vence: limite });
+        } else if (ahora >= horaCita && !pospuestas[`llegada-${cita.id}`]) {
+          // A la hora de la cita
+          lista.push({ cita, tipo: 'llegada', vence: horaCita });
+        }
       } else if (cita.estado === 'EN_PROCESO') {
         // 45 min (lavados) o 3 h (tapicerías) desde que se marcó la llegada
         // (si no consta, desde la hora de la cita)
@@ -176,8 +187,8 @@ const AlarmasCitas = () => {
       avisadas.current.add(id);
       sonarAlarma();
       notificarEscritorio(
-        tipo === 'llegada'
-          ? '¿Ha llegado el cliente?'
+        tipo !== 'fin'
+          ? tipo === 'llegada' ? '¿Ha llegado el cliente?' : 'El cliente aún no ha llegado (15 min)'
           : esTapiceria(cita.tipoLavado) ? '¿Ha terminado la tapicería?' : '¿Ha terminado el lavado?',
         `Reserva ${cita.id} · ${cita.nombre} · ${String(cita.hora).slice(0, 5)}`
       );
@@ -209,22 +220,26 @@ const AlarmasCitas = () => {
     }
   };
 
-  const posponerFin = (cita) => {
-    const nuevas = { ...pospuestas, [cita.id]: Date.now() + MINUTOS_POSPONER_FIN * 60 * 1000 };
+  const guardarRespuesta = (clave, valor) => {
+    const nuevas = { ...pospuestas, [clave]: valor };
     setPospuestas(nuevas);
     guardarPospuestas(hoy, nuevas);
   };
 
+  const posponerFin = (cita) => guardarRespuesta(cita.id, Date.now() + MINUTOS_POSPONER_FIN * 60 * 1000);
+  const posponerLlegada = (cita) => guardarRespuesta(`llegada-${cita.id}`, true);
+
   if (!alarma) return null;
 
   const { cita, tipo } = alarma;
-  const esLlegada = tipo === 'llegada';
+  const esLlegada = tipo === 'llegada' || tipo === 'llegada-final';
+  const esUltimoAvisoLlegada = tipo === 'llegada-final';
   const hora = String(cita.hora).slice(0, 5);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md bg-white rounded-xl shadow-2xl overflow-hidden">
-        <div className={`flex items-center gap-3 px-6 py-4 text-white ${esLlegada ? 'bg-orange-600' : 'bg-blue-600'}`}>
+        <div className={`flex items-center gap-3 px-6 py-4 text-white ${esUltimoAvisoLlegada ? 'bg-orange-600' : esLlegada ? 'bg-amber-500' : 'bg-blue-600'}`}>
           <BellRing className="animate-bounce" size={28} />
           <div>
             <p className="text-lg font-bold">
@@ -234,7 +249,9 @@ const AlarmasCitas = () => {
             </p>
             <p className="text-sm opacity-90">
               {esLlegada
-                ? `Han pasado ${MINUTOS_LLEGADA} minutos: si no ha llegado, la cita queda anulada`
+                ? esUltimoAvisoLlegada
+                  ? `Han pasado ${MINUTOS_LLEGADA} minutos: si no ha llegado, la cita queda anulada`
+                  : 'Es la hora de la cita'
                 : `Lleva ${textoDuracion(minutosHastaFin(cita))} o más en proceso${cita.horaInicio ? ` (desde las ${cita.horaInicio})` : ''}`}
             </p>
           </div>
@@ -270,14 +287,25 @@ const AlarmasCitas = () => {
                 {guardando ? <Loader2 size={18} className="animate-spin" /> : <Play size={18} />}
                 Sí, ha llegado → EN PROCESO
               </button>
-              <button
-                type="button"
-                disabled={guardando}
-                onClick={() => cambiarEstado(cita, 'NO_PRESENTADO')}
-                className="inline-flex items-center justify-center gap-2 px-4 py-3 font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60"
-              >
-                <UserX size={18} /> No se ha presentado → NO PRESENTADO
-              </button>
+              {esUltimoAvisoLlegada ? (
+                <button
+                  type="button"
+                  disabled={guardando}
+                  onClick={() => cambiarEstado(cita, 'NO_PRESENTADO')}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3 font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60"
+                >
+                  <UserX size={18} /> No se ha presentado → NO PRESENTADO
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={guardando}
+                  onClick={() => posponerLlegada(cita)}
+                  className="px-4 py-3 font-medium text-gray-700 border rounded-lg hover:bg-gray-50 disabled:opacity-60"
+                >
+                  Todavía no (volver a avisar a los {MINUTOS_LLEGADA} minutos)
+                </button>
+              )}
             </>
           ) : (
             <>
