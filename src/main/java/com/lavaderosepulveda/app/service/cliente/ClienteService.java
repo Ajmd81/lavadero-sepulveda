@@ -23,6 +23,10 @@ import java.util.stream.Collectors;
 @Service
 public class ClienteService {
 
+    /** Meses durante los que un "no presentado" se tiene en cuenta para gestionar reservas. */
+    static final int MESES_USO_NO_PRESENTADOS = 12;
+    private static final java.time.ZoneId ZONA_NEGOCIO = java.time.ZoneId.of("Europe/Madrid");
+
     private static final Logger log = LoggerFactory.getLogger(ClienteService.class);
 
     @Autowired
@@ -370,8 +374,12 @@ public class ClienteService {
             dto.setCitasCanceladas((int) citas.stream()
                     .filter(c -> c.getEstado() == EstadoCita.CANCELADA)
                     .count());
+            // Solo cuentan los no presentados de los últimos 12 meses (Política de Privacidad):
+            // los anteriores se conservan en la cita por posibles reclamaciones, pero no se usan.
+            LocalDate limiteNoPresentados = LocalDate.now(ZONA_NEGOCIO).minusMonths(MESES_USO_NO_PRESENTADOS);
             dto.setCitasNoPresentadas((int) citas.stream()
                     .filter(c -> c.getEstado() == EstadoCita.NO_PRESENTADO)
+                    .filter(c -> c.getFecha() != null && !c.getFecha().isBefore(limiteNoPresentados))
                     .count());
 
             // Total facturado (solo citas completadas)

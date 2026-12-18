@@ -166,6 +166,55 @@ public class EmailService {
     }
 
     /**
+     * Envía el email de pago recibido cuando se marca el Bizum como pagado en el CRM.
+     * Recibe el ID (y no la entidad) por el mismo motivo que enviarEmailConfirmacion.
+     */
+    @Async
+    @Transactional(readOnly = true)
+    public CompletableFuture<Void> enviarEmailConfirmacionPago(Long citaId) {
+        try {
+            var citaOpt = citaRepository.findById(citaId);
+            if (citaOpt.isEmpty()) {
+                return CompletableFuture.completedFuture(null);
+            }
+            Cita cita = citaOpt.get();
+            if (!isEmailConfigured() || !isEmailValido(cita.getEmail())) {
+                logger.info("Cita {} sin email válido o email no configurado: no se envía el aviso de pago", citaId);
+                return CompletableFuture.completedFuture(null);
+            }
+
+            MimeMessage message = crearMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(remitente);
+            helper.setTo(cita.getEmail());
+            helper.setSubject(String.format("Pago recibido: cita nº %d confirmada - %s", cita.getId(), nombreEmpresa));
+
+            // Mismo cálculo del anticipo (50 %) que el email de confirmación de la reserva
+            java.math.BigDecimal precio = java.math.BigDecimal.valueOf(cita.getTipoLavado().getPrecio())
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+            java.math.BigDecimal anticipo = precio.divide(java.math.BigDecimal.valueOf(2), 2, java.math.RoundingMode.HALF_UP);
+
+            Context context = crearContextoEmail(cita);
+            context.setVariable("importePagado", formatoEuros(anticipo));
+            context.setVariable("importeRestante", formatoEuros(precio.subtract(anticipo)));
+            context.setVariable("precioFormateado", formatoEuros(precio));
+            context.setVariable("referenciaPago", cita.getReferenciaPago());
+
+            helper.setText(templateEngine.process("emails/confirmacion-pago", context), true);
+            emailSender.send(message);
+            logger.info("Email de pago recibido enviado para la cita {}", citaId);
+            return CompletableFuture.completedFuture(null);
+        } catch (Exception e) {
+            logger.error("Error al enviar el email de pago recibido de la cita {}: {}", citaId, e.getMessage());
+            return CompletableFuture.failedFuture(e);
+        }
+    }
+
+    private static String formatoEuros(java.math.BigDecimal importe) {
+        return String.format(new Locale("es", "ES"), "%,.2f", importe);
+    }
+
+    /**
      * Envía email de cancelación de cita
      */
     public void enviarEmailCancelacion(Cita cita, String motivo) {

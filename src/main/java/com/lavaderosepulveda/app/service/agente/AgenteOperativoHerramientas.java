@@ -50,6 +50,7 @@ public class AgenteOperativoHerramientas {
     static final int HORAS_MIN_ANTES_ANULAR = 24;
     static final int HORAS_MIN_TRAS_RECORDATORIO = 2;
     static final int MINUTOS_CORTESIA_NO_PRESENTADO = 15;
+
     static final int DIAS_MAX_RECUPERACION = 3;
     static final int MAX_AVISOS_DUENO_DIA = 3;
     private static final int MAX_LONGITUD_MENSAJE = 500;
@@ -65,7 +66,7 @@ public class AgenteOperativoHerramientas {
     public AgenteOperativoHerramientas(ObjectMapper mapper, CitaService citaService, EmailService emailService,
                                        AgenteAccionRepository accionRepository,
                                        BajaComunicacionService bajas,
-                                       @Value("${app.web.base-url:https://lavaderosepulveda.es}") String webBaseUrl,
+                                       @Value("${app.web.base-url:https://www.lavaderosepulveda.es}") String webBaseUrl,
                                        @Value("${app.agente.autonomo.email-dueno:${spring.mail.username:}}") String emailDueno) {
         this.mapper = mapper;
         this.citaService = citaService;
@@ -104,9 +105,8 @@ public class AgenteOperativoHerramientas {
 
         t.add(tool("enviar_email_recuperacion",
                 "Envía UN email (a partir del día siguiente) a un cliente que no se presentó en los últimos 3 días, invitándole a reservar otro día "
-                        + "(el email incluye el enlace de reserva). Tú escribes un mensaje breve, sin reproches.",
-                schema(new String[]{"numero_reserva", "integer", "Número de la cita no presentada"},
-                        new String[]{"mensaje_breve", "string", "1-3 frases cercanas, sin reproches ni descuentos"})));
+                        + "(el email incluye el enlace de reserva). El texto es fijo y lo pone el sistema.",
+                schema(new String[]{"numero_reserva", "integer", "Número de la cita no presentada"})));
 
         t.add(tool("avisar_al_dueno",
                 "Envía un aviso por email al dueño para algo que necesita decisión humana "
@@ -206,7 +206,9 @@ public class AgenteOperativoHerramientas {
         exigir(!bajas.estaDeBaja(c.getEmail()), "El cliente pidió no recibir este tipo de emails");
         exigir(!yaHecha(Tipo.RECUPERACION, c.getId(), simular), "Ya se le envió un email de recuperación");
 
-        String mensaje = mensajeCliente(in);
+        // Texto fijo y revisado: la IA solo decide si se envía, no lo redacta. Así el email nunca
+        // puede convertirse en publicidad (descuentos, ofertas) y sigue dentro del art. 21.2 LSSI.
+        String mensaje = textoRecuperacion(c);
         if (!simular) {
             // Comunicación no imprescindible: lleva enlace de baja (LSSI art. 21.2)
             Context ctx = contextoBase("Te echamos de menos", c.getNombre(), mensaje, Map.of(), null,
@@ -288,9 +290,18 @@ public class AgenteOperativoHerramientas {
     }
 
     /** Las fechas de creación se guardan con el reloj del servidor: se comparan con ese mismo reloj. */
+    /** Texto único del email de recuperación (aprobado; sin precios, descuentos ni ofertas). */
+    static String textoRecuperacion(Cita c) {
+        String dia = c.getFecha().format(java.time.format.DateTimeFormatter.ofPattern("d/M"));
+        return "El " + dia + " no pudimos verte en tu cita. Si quieres, puedes elegir otro día "
+                + "cuando te venga bien desde el botón de abajo.";
+    }
+
     static long horasDesdeReserva(Cita c) {
         if (c.getCreatedAt() == null) return 0;
-        return Duration.between(c.getCreatedAt(), LocalDateTime.now()).toHours();
+        // createdAt se guarda con la zona del servidor (@PrePersist: LocalDateTime.now(), UTC en Railway).
+        // Se compara en esa MISMA zona; usar aquí Europe/Madrid desfasaría el cálculo 1-2 horas.
+        return Duration.between(c.getCreatedAt(), LocalDateTime.now(ZoneId.systemDefault())).toHours();
     }
 
     static LocalDateTime inicioCita(Cita c) {

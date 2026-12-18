@@ -101,11 +101,12 @@ public class AnthropicClient {
                     .body(String.class);
             return mapper.readTree(respuesta);
         } catch (RestClientResponseException e) {
-            log.error("Error de la API de Anthropic: HTTP {} - {}",
-                    e.getStatusCode().value(), e.getResponseBodyAsString());
+            // Solo el código y el tipo de error: el cuerpo puede repetir partes de la conversación
+            log.error("Error de la API de Anthropic: HTTP {} ({})",
+                    e.getStatusCode().value(), tipoDeError(e.getResponseBodyAsString()));
             throw new AgenteException("La IA no está disponible ahora mismo", e);
         } catch (Exception e) {
-            log.error("Fallo llamando a la API de Anthropic: {}", e.getMessage());
+            log.error("Fallo llamando a la API de Anthropic: {}", e.getClass().getSimpleName());
             throw new AgenteException("La IA no está disponible ahora mismo", e);
         }
     }
@@ -113,6 +114,16 @@ public class AnthropicClient {
     public static class AgenteException extends RuntimeException {
         public AgenteException(String msg, Throwable causa) {
             super(msg, causa);
+        }
+    }
+
+    /** Extrae solo "error.type" (p. ej. rate_limit_error) de la respuesta de error. */
+    private String tipoDeError(String cuerpo) {
+        try {
+            String tipo = mapper.readTree(cuerpo).path("error").path("type").asText("");
+            return tipo.isBlank() ? "sin tipo" : tipo;
+        } catch (Exception ex) {
+            return "respuesta no JSON";
         }
     }
 }

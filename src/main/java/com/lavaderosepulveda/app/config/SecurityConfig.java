@@ -1,5 +1,7 @@
 package com.lavaderosepulveda.app.config;
 
+import jakarta.servlet.DispatcherType;
+
 import com.lavaderosepulveda.app.security.JwtAuthFilter;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -92,8 +94,8 @@ public class SecurityConfig {
                                 .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; " +
-                                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; " +
-                                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; " +
+                                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
+                                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
                                 "font-src 'self' https://cdnjs.cloudflare.com; " +
                                 "img-src 'self' data:; " +
                                 "frame-src https://www.google.com https://maps.google.com; " +
@@ -109,7 +111,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/vehicle/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/dias-cerrados/**").permitAll()
+                        // Solo las fechas: /rango devuelve también el "motivo", que es interno
+                        .requestMatchers(HttpMethod.GET, "/api/dias-cerrados/fechas-cerradas").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/enums/**").permitAll()  // Tipos de pago y lavado
                         .requestMatchers(HttpMethod.GET, "/api/citas/horarios-disponibles").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/citas").permitAll()    // Crear cita pública
@@ -166,9 +169,15 @@ public class SecurityConfig {
                         // ───────────────────────────
                         .requestMatchers("/admin/**").authenticated()
 
-                        // 6️⃣ LO DEMÁS
-                        // ───────────
-                        .anyRequest().permitAll()
+                        // 6️⃣ ERRORES y verificación de Google Search Console
+                        // ────────────────────────────────────────────────────
+                        .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
+                        .requestMatchers("/error", "/google33709fbb5cab4955.html").permitAll()
+
+                        // 7️⃣ LO DEMÁS: cerrado por defecto (seguridad por defecto, art. 25 RGPD).
+                        //    Cualquier ruta nueva hay que declararla arriba de forma explícita.
+                        // ──────────────────────────────────────────────────────────────────
+                        .anyRequest().denyAll()
                 )
 
                 // ─── Form Login (para /admin/**) ───────────────────────────────────

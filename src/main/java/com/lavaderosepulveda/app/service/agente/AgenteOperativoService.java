@@ -9,6 +9,7 @@ import com.lavaderosepulveda.app.model.cita.Cita;
 import com.lavaderosepulveda.app.model.enums.EstadoCita;
 import com.lavaderosepulveda.app.repository.agente.AgenteAccionRepository;
 import com.lavaderosepulveda.app.repository.cita.CitaRepository;
+import com.lavaderosepulveda.app.service.cliente.BajaComunicacionService;
 import com.lavaderosepulveda.app.service.notification.EmailService;
 import com.lavaderosepulveda.app.util.DateTimeFormatUtils;
 import org.slf4j.Logger;
@@ -64,7 +65,8 @@ public class AgenteOperativoService {
               cuando la herramienta lo permita (≥24 h y ≥2 h desde el recordatorio). Si la cita es hoy o mañana temprano
               y aún está sin pagar, no anules por tu cuenta: avisa al dueño para que decida (llamar al cliente).
             - Clientes de hoy que no han llegado pasados 15 minutos: márcalos como no presentados.
-            - No presentados recientes con email: un único email de recuperación, amable y sin reproches.
+            - No presentados recientes con email: decide si enviar el único email de recuperación. Su texto es fijo:
+              no lo redactas tú.
             - No repitas un aviso al dueño que ya aparezca en "avisos_al_dueno_ya_enviados_hoy".
             - Si una herramienta rechaza una acción, NO insistas con la misma: pasa a la siguiente.
             - Los mensajes a clientes: en español, 1-2 frases, tono cercano y profesional, tuteando.
@@ -88,6 +90,7 @@ public class AgenteOperativoService {
     private final CitaRepository citaRepository;
     private final AgenteAccionRepository accionRepository;
     private final EmailService emailService;
+    private final BajaComunicacionService bajas;
     private final ObjectMapper mapper;
     private final ArrayNode definiciones;
     private final ReentrantLock lock = new ReentrantLock();
@@ -97,7 +100,7 @@ public class AgenteOperativoService {
 
     public AgenteOperativoService(AnthropicClient client, AgenteOperativoHerramientas herramientas,
                                   CitaRepository citaRepository, AgenteAccionRepository accionRepository,
-                                  EmailService emailService, ObjectMapper mapper,
+                                  EmailService emailService, BajaComunicacionService bajas, ObjectMapper mapper,
                                   @Value("${app.agente.autonomo.enabled:true}") boolean habilitado,
                                   @Value("${app.agente.autonomo.modo:OBSERVAR}") String modo) {
         this.client = client;
@@ -105,6 +108,7 @@ public class AgenteOperativoService {
         this.citaRepository = citaRepository;
         this.accionRepository = accionRepository;
         this.emailService = emailService;
+        this.bajas = bajas;
         this.mapper = mapper;
         this.definiciones = herramientas.definiciones();
         this.habilitado = habilitado;
@@ -233,6 +237,7 @@ public class AgenteOperativoService {
         citaRepository.findCitasBetweenDates(hoy.minusDays(AgenteOperativoHerramientas.DIAS_MAX_RECUPERACION), hoy.minusDays(1)).stream()
                 .filter(c -> c.getEstado() == EstadoCita.NO_PRESENTADO)
                 .filter(AgenteOperativoHerramientas::tieneEmail)
+                .filter(c -> !bajas.estaDeBaja(c.getEmail()))   // quien se dio de baja ni siquiera llega a la IA
                 .filter(c -> !accionRepository.existsByTipoAndCitaIdAndSimulada(AgenteAccion.Tipo.RECUPERACION, c.getId(), simular))
                 .forEach(c -> recuperables.add(base(c)));
 

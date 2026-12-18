@@ -584,9 +584,10 @@
 
                 Promise.all([
                     fetch(`/api/citas/disponibilidad-mensual?mes=${mesApi}&anio=${anio}&tipoLavado=${tipoLavado}`)
-                        .then(response => response.json()),
+                        .then(response => response.ok ? response.json() : [])
+                        .catch(() => []),
                     fetch(`/api/dias-cerrados/fechas-cerradas?inicio=${primerDiaMes}&fin=${ultimoDiaMes}`)
-                        .then(response => response.json())
+                        .then(response => response.ok ? response.json() : [])
                         .catch(() => [])
                 ])
                     .then(([diasNoDisponibles, diasCerrados]) => {

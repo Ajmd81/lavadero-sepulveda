@@ -24,6 +24,8 @@ import java.util.Locale;
 @Service
 public class BajaComunicacionService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BajaComunicacionService.class);
+
     private static final ZoneId ZONA = ZoneId.of("Europe/Madrid");
     private static final Base64.Encoder B64 = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder B64D = Base64.getUrlDecoder();
@@ -33,10 +35,18 @@ public class BajaComunicacionService {
     private final String webBaseUrl;
 
     public BajaComunicacionService(BajaComunicacionRepository repository,
-                                   @Value("${app.bajas.secret:${jwt.secret}}") String secreto,
-                                   @Value("${app.web.base-url:https://lavaderosepulveda.es}") String webBaseUrl) {
+                                   @Value("${app.bajas.secret:}") String secretoBajas,
+                                   @Value("${jwt.secret}") String secretoJwt,
+                                   @Value("${app.web.base-url:https://www.lavaderosepulveda.es}") String webBaseUrl) {
         this.repository = repository;
-        this.secreto = ("bajas:" + secreto).getBytes(StandardCharsets.UTF_8);
+        if (secretoBajas == null || secretoBajas.isBlank()) {
+            // Arranca igualmente para no tumbar la web, pero avisa: hay que definir BAJAS_SECRET
+            log.warn("BAJAS_SECRET no definida: los enlaces de baja se firman con una clave derivada del JWT. "
+                    + "Define BAJAS_SECRET en Railway (aleatoria, ≥32 caracteres).");
+            this.secreto = ("bajas:" + secretoJwt).getBytes(StandardCharsets.UTF_8);
+        } else {
+            this.secreto = secretoBajas.getBytes(StandardCharsets.UTF_8);
+        }
         this.webBaseUrl = webBaseUrl;
     }
 

@@ -210,6 +210,7 @@ public class CitaApiController {
         }
 
         Cita cita = citaOpt.get();
+        boolean yaEstabaPagada = Boolean.TRUE.equals(cita.isPagoAdelantado());
         cita.setPagoAdelantado(pagado);
         cita.setReferenciaPago(pagado && referencia != null && !referencia.isEmpty() ? referencia : null);
 
@@ -227,6 +228,12 @@ public class CitaApiController {
 
         logger.info("Pago adelantado de la cita {} marcado como {} (estado {} -> {})",
                 id, pagado ? "PAGADO" : "PENDIENTE", estadoAnterior, guardada.getEstado());
+
+        // Email al cliente solo al pasar de "no pagada" a "pagada" (no al editar la referencia
+        // ni al volver a marcarla). Es asíncrono: si falla el envío, el pago queda igualmente guardado.
+        if (pagado && !yaEstabaPagada) {
+            emailService.enviarEmailConfirmacionPago(guardada.getId());
+        }
         return ResponseEntity.ok(toPagoWebDTO(guardada));
     }
 
@@ -310,8 +317,8 @@ public class CitaApiController {
             ));
         }
 
-        // ② Validación de rango de fecha
-        LocalDate hoy = LocalDate.now();
+        // ② Validación de rango de fecha (en hora de Madrid: el servidor de Railway va en UTC)
+        LocalDate hoy = LocalDate.now(java.time.ZoneId.of("Europe/Madrid"));
         if (citaDTO.getFecha() != null) {
             if (citaDTO.getFecha().isBefore(hoy)) {
                 return ResponseEntity.badRequest().body(Map.of("error", "La fecha no puede ser pasada."));
