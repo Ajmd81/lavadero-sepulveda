@@ -1,238 +1,178 @@
 /**
- * Cookie Banner JavaScript
- * Gestiona el consentimiento de cookies y privacidad
+ * Gestión del consentimiento de cookies — Lavadero Sepúlveda
+ *
+ * Categorías:
+ *   - necesarias  → siempre activas (no requieren consentimiento)
+ *   - externos    → Google Maps (iframes con data-consent-src="...")
+ *   - analiticas  → Google Analytics (solo si GA_ID está configurado)
+ *
+ * El consentimiento se guarda en la cookie "lavadero_consent" con fecha y versión.
+ * Si cambias las cookies que usa la web, sube CONSENT_VERSION y se volverá a preguntar.
  */
+(function () {
+    'use strict';
 
-// Verificar si el usuario ya ha dado su consentimiento
-function checkCookieConsent() {
-    const consent = getCookie('cookieConsent');
-    if (!consent) {
-        showCookieBanner();
-    } else {
-        // Si ya aceptó, cargar servicios opcionales
-        if (consent === 'accepted') {
-            loadOptionalServices();
+    // Pon aquí tu ID de GA4 (p. ej. 'G-XXXXXXXXXX') solo si usas Google Analytics.
+    // Si se queda vacío, la categoría "Analíticas" no aparece y no se carga nada.
+    // OJO: si lo activas, añade https://www.googletagmanager.com a script-src y
+    // https://*.google-analytics.com a connect-src en la CSP de SecurityConfig.
+    const GA_ID = '';
+
+    const CONSENT_COOKIE = 'lavadero_consent';
+    const CONSENT_VERSION = 1;
+    const CONSENT_DAYS = 180; // la AEPD recomienda renovar el consentimiento como máximo cada 24 meses
+
+    // ── Cookie helpers ──────────────────────────────────────────────────────
+    function setCookie(name, value, days) {
+        const expires = new Date(Date.now() + days * 864e5).toUTCString();
+        const secure = location.protocol === 'https:' ? ';Secure' : '';
+        document.cookie = `${name}=${encodeURIComponent(value)};expires=${expires};path=/;SameSite=Lax${secure}`;
+    }
+
+    function getCookie(name) {
+        const match = document.cookie.split('; ').find(c => c.startsWith(name + '='));
+        return match ? decodeURIComponent(match.substring(name.length + 1)) : null;
+    }
+
+    function deleteCookie(name) {
+        const domain = location.hostname.replace(/^www\./, '');
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+        document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=.${domain}`;
+    }
+
+    // ── Estado del consentimiento ───────────────────────────────────────────
+    function readConsent() {
+        try {
+            const raw = getCookie(CONSENT_COOKIE);
+            if (!raw) return null;
+            const c = JSON.parse(raw);
+            return c.v === CONSENT_VERSION ? c : null;
+        } catch (e) {
+            return null;
         }
     }
-}
 
-// Mostrar el banner de cookies
-function showCookieBanner() {
-    const banner = document.getElementById('cookieBanner');
-    const overlay = document.getElementById('pageOverlay');
-
-    if (banner && overlay) {
-        // Pequeño delay para que se vea la animación
-        setTimeout(() => {
-            banner.classList.add('show');
-            overlay.classList.add('show');
-
-            // Prevenir scroll del body cuando está activo
-            document.body.style.overflow = 'hidden';
-        }, 1500); // Mostrar después de 1.5 segundos
-    }
-}
-
-// Ocultar el banner de cookies
-function hideCookieBanner() {
-    const banner = document.getElementById('cookieBanner');
-    const overlay = document.getElementById('pageOverlay');
-
-    if (banner && overlay) {
-        banner.classList.remove('show');
-        overlay.classList.remove('show');
-
-        // Restaurar scroll del body
-        document.body.style.overflow = '';
-    }
-}
-
-// Aceptar cookies
-function acceptCookies() {
-    // Guardar preferencias
-    setCookie('cookieConsent', 'accepted', 365);
-    setCookie('cookiePreferences', 'all', 365);
-    setCookie('cookieTimestamp', new Date().toISOString(), 365);
-
-    // Ocultar banner
-    hideCookieBanner();
-
-    // Cargar servicios opcionales
-    loadOptionalServices();
-
-    // Mostrar mensaje de confirmación (opcional)
-    showToast('✓ Preferencias guardadas. Gracias por tu confianza.', 'success');
-
-    console.log('Cookies aceptadas - Cargando servicios opcionales...');
-}
-
-// Rechazar cookies no esenciales
-function declineCookies() {
-    // Guardar preferencias
-    setCookie('cookieConsent', 'declined', 365);
-    setCookie('cookiePreferences', 'essential', 365);
-    setCookie('cookieTimestamp', new Date().toISOString(), 365);
-
-    // Ocultar banner
-    hideCookieBanner();
-
-    // Mostrar mensaje de confirmación (opcional)
-    showToast('Solo se usarán cookies esenciales.', 'info');
-
-    console.log('Cookies rechazadas - Solo cookies esenciales');
-}
-
-// Mostrar más información (abrir política de privacidad)
-function showMoreInfo() {
-    // Abrir política en nueva ventana
-    window.open('/policy', '_blank');
-}
-
-// Funciones auxiliares para manejo de cookies
-function setCookie(name, value, days) {
-    const expires = new Date();
-    expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
-    const secure = location.protocol === 'https:' ? ';Secure' : '';
-    document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/;SameSite=Lax${secure}`;
-}
-
-function getCookie(name) {
-    const nameEQ = name + "=";
-    const ca = document.cookie.split(';');
-    for (let i = 0; i < ca.length; i++) {
-        let c = ca[i];
-        while (c.charAt(0) === ' ') {
-            c = c.substring(1, c.length);
-        }
-        if (c.indexOf(nameEQ) === 0) {
-            return c.substring(nameEQ.length, c.length);
-        }
-    }
-    return null;
-}
-
-function deleteCookie(name) {
-    document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;`;
-}
-
-// Cargar servicios opcionales (Analytics, etc.)
-function loadOptionalServices() {
-    const consent = getCookie('cookieConsent');
-
-    if (consent === 'accepted') {
-        // Cargar Google Analytics
-        loadGoogleAnalytics();
-
-        // Cargar otros servicios opcionales
-        loadFacebookPixel();
-        loadOtherServices();
-
-        console.log('Servicios opcionales cargados');
-    }
-}
-
-// Cargar Google Analytics (solo si está aceptado)
-function loadGoogleAnalytics() {
-    // Reemplaza 'GA_MEASUREMENT_ID' con tu ID real
-    const GA_ID = 'GA_MEASUREMENT_ID';
-
-    if (GA_ID !== 'GA_MEASUREMENT_ID') {
-        // Cargar script de Google Analytics
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-        document.head.appendChild(script);
-
-        // Configurar Google Analytics
-        script.onload = function() {
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', GA_ID, {
-                'anonymize_ip': true,
-                'cookie_flags': 'SameSite=Lax;Secure'
-            });
+    function saveConsent(externos, analiticas) {
+        const consent = {
+            v: CONSENT_VERSION,
+            externos: !!externos,
+            analiticas: !!(analiticas && GA_ID),
+            fecha: new Date().toISOString()
         };
+        setCookie(CONSENT_COOKIE, JSON.stringify(consent), CONSENT_DAYS);
 
-        console.log('Google Analytics cargado');
+        // Limpieza de cookies antiguas del banner anterior
+        ['cookieConsent', 'cookiePreferences', 'cookieTimestamp'].forEach(deleteCookie);
+
+        if (!consent.analiticas) {
+            document.cookie.split('; ').forEach(c => {
+                const n = c.split('=')[0];
+                if (n.startsWith('_ga') || n === '_gid') deleteCookie(n);
+            });
+        }
+        applyConsent(consent);
+        return consent;
     }
-}
 
-// Cargar Facebook Pixel (ejemplo)
-function loadFacebookPixel() {
-    // Solo cargar si tienes Facebook Pixel configurado
-    // const FACEBOOK_PIXEL_ID = 'TU_FACEBOOK_PIXEL_ID';
-    // Implementar carga de Facebook Pixel aquí
-    console.log('Facebook Pixel listo para cargar');
-}
+    // ── Aplicar consentimiento ──────────────────────────────────────────────
+    function applyConsent(consent) {
+        if (consent && consent.externos) loadExternalEmbeds();
+        if (consent && consent.analiticas) loadGoogleAnalytics();
+    }
 
-// Cargar otros servicios
-function loadOtherServices() {
-    // Aquí puedes cargar otros servicios como:
-    // - Hotjar
-    // - Crisp Chat
-    // - Otros scripts de terceros
-    console.log('Otros servicios listos para cargar');
-}
+    function loadExternalEmbeds() {
+        document.querySelectorAll('iframe[data-consent-src]').forEach(iframe => {
+            if (!iframe.getAttribute('src')) iframe.setAttribute('src', iframe.dataset.consentSrc);
+            iframe.hidden = false;
+            const placeholder = iframe.parentElement.querySelector('.consent-placeholder');
+            if (placeholder) placeholder.hidden = true;
+        });
+    }
 
-// Mostrar toast de notificación (opcional)
-function showToast(message, type = 'info') {
-    // Crear elemento toast
-    const toast = document.createElement('div');
-    toast.className = `toast toast-${type}`;
-    toast.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: ${type === 'success' ? '#28a745' : '#17a2b8'};
-        color: white;
-        padding: 12px 20px;
-        border-radius: 4px;
-        z-index: 10000;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        transform: translateX(100%);
-        transition: transform 0.3s ease;
-    `;
-    toast.textContent = message;
+    let gaLoaded = false;
+    function loadGoogleAnalytics() {
+        if (!GA_ID || gaLoaded) return;
+        gaLoaded = true;
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', GA_ID, { anonymize_ip: true, cookie_flags: 'SameSite=Lax;Secure' });
+    }
 
-    // Añadir al DOM
-    document.body.appendChild(toast);
+    // ── UI del banner ───────────────────────────────────────────────────────
+    let banner, config, btnConfigure, btnSave, chkExternos, chkAnaliticas;
 
-    // Mostrar con animación
-    setTimeout(() => {
-        toast.style.transform = 'translateX(0)';
-    }, 100);
+    function showBanner(openConfig) {
+        if (!banner) return;
+        const current = readConsent();
+        if (chkExternos) chkExternos.checked = current ? current.externos : false;
+        if (chkAnaliticas) chkAnaliticas.checked = current ? current.analiticas : false;
+        toggleConfig(!!openConfig);
+        banner.hidden = false;
+        requestAnimationFrame(() => banner.classList.add('show'));
+    }
 
-    // Ocultar después de 3 segundos
-    setTimeout(() => {
-        toast.style.transform = 'translateX(100%)';
-        setTimeout(() => {
-            if (toast.parentNode) {
-                toast.parentNode.removeChild(toast);
-            }
-        }, 300);
-    }, 3000);
-}
+    function hideBanner() {
+        if (!banner) return;
+        banner.classList.remove('show');
+        setTimeout(() => { banner.hidden = true; }, 400);
+    }
 
-// Función para resetear cookies (útil para testing)
-function resetCookieConsent() {
-    deleteCookie('cookieConsent');
-    deleteCookie('cookiePreferences');
-    deleteCookie('cookieTimestamp');
-    location.reload();
-}
+    function toggleConfig(open) {
+        if (config) config.hidden = !open;
+        if (btnConfigure) btnConfigure.hidden = open;
+        if (btnSave) btnSave.hidden = !open;
+    }
 
-// Inicializar cuando el DOM esté listo
-document.addEventListener('DOMContentLoaded', function() {
-    checkCookieConsent();
-});
+    function init() {
+        banner = document.getElementById('cookieBanner');
+        config = document.getElementById('cookieConfig');
+        btnConfigure = document.getElementById('cookieConfigure');
+        btnSave = document.getElementById('cookieSave');
+        chkExternos = document.getElementById('cookieExternos');
+        chkAnaliticas = document.getElementById('cookieAnaliticas');
 
-// Función global para acceder desde la consola (útil para testing)
-window.cookieBanner = {
-    show: showCookieBanner,
-    hide: hideCookieBanner,
-    accept: acceptCookies,
-    decline: declineCookies,
-    reset: resetCookieConsent,
-    getConsent: () => getCookie('cookieConsent')
-};
+        // Mostrar la categoría de analíticas solo si se usa Google Analytics
+        if (GA_ID) document.querySelectorAll('.js-only-analytics').forEach(el => { el.hidden = false; });
+
+        if (banner) {
+            document.getElementById('cookieAccept').addEventListener('click', () => { saveConsent(true, true); hideBanner(); });
+            document.getElementById('cookieReject').addEventListener('click', () => { saveConsent(false, false); hideBanner(); });
+            btnConfigure.addEventListener('click', () => toggleConfig(true));
+            btnSave.addEventListener('click', () => {
+                saveConsent(chkExternos.checked, chkAnaliticas && chkAnaliticas.checked);
+                hideBanner();
+            });
+        }
+
+        // Enlaces "Configurar cookies" (pie de página y política de cookies)
+        document.querySelectorAll('[data-cookie-settings]').forEach(el =>
+            el.addEventListener('click', e => { e.preventDefault(); showBanner(true); }));
+
+        // Botones "Cargar mapa" de los contenidos bloqueados
+        document.querySelectorAll('[data-consent-accept-externos]').forEach(el =>
+            el.addEventListener('click', () => {
+                const current = readConsent();
+                saveConsent(true, current ? current.analiticas : false);
+                hideBanner();
+            }));
+
+        const consent = readConsent();
+        if (consent) applyConsent(consent);
+        else showBanner(false);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+
+    // Acceso desde consola para pruebas: cookieBanner.reset()
+    window.cookieBanner = {
+        open: () => showBanner(true),
+        getConsent: readConsent,
+        reset: () => { deleteCookie(CONSENT_COOKIE); location.reload(); }
+    };
+})();

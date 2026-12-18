@@ -19,12 +19,11 @@
     <meta property="og:image" content="https://www.lavaderosepulveda.es/images/Logo.jpg">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="stylesheet" th:href="@{/css/cookie-banner.css}">
     <link rel="stylesheet" th:href="@{/css/vehiculos.css}">
     <link rel="icon" type="image/x-icon" th:href="@{/images/favicon.ico?v=2}">
     
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
 </head>
 
 <body>
@@ -180,6 +179,26 @@
                     <p><strong>Nota:</strong> Plazas diarias limitadas por nuestro sistema de cita previa personalizada. El precio puede incrementarse entre 3€ y 5€ por exceso de suciedad o pelos de animal.</p>
                 </div>
 
+                <!-- Información básica de protección de datos (art. 11 LOPDGDD) -->
+                <div class="privacy-info">
+                    <table>
+                        <tbody>
+                            <tr><th scope="row">Responsable</th><td>Antonio Jesús Martínez Díaz (Lavadero Sepúlveda), NIF 44372838L</td></tr>
+                            <tr><th scope="row">Finalidad</th><td>Gestionar tu cita, enviarte la confirmación y los avisos de pago o anulación y contactarte sobre ella. Si no acudes, podremos enviarte un único email para ofrecerte otro día (puedes darte de baja en ese email).</td></tr>
+                            <tr><th scope="row">Legitimación</th><td>Medidas precontractuales y prestación del servicio que solicitas.</td></tr>
+                            <tr><th scope="row">Destinatarios</th><td>No se ceden datos a terceros salvo obligación legal. Usamos proveedores de alojamiento, email e inteligencia artificial (Railway, Google, Anthropic), con posibles transferencias a EE.&nbsp;UU. con garantías adecuadas.</td></tr>
+                            <tr><th scope="row">Derechos</th><td>Acceso, rectificación, supresión, oposición, limitación y portabilidad en contacto@lavaderosepulveda.es.</td></tr>
+                            <tr><th scope="row">Más información</th><td><a th:href="@{/privacidad}" target="_blank" rel="noopener">Política de Privacidad</a></td></tr>
+                        </tbody>
+                    </table>
+                    <label class="privacy-check" for="aceptaPrivacidad">
+                        <input type="checkbox" id="aceptaPrivacidad" name="aceptaPrivacidad" value="true" required
+                            th:checked="${param.aceptaPrivacidad != null}">
+                        <span>He leído y acepto la <a th:href="@{/privacidad}" target="_blank" rel="noopener">Política de Privacidad</a>.</span>
+                    </label>
+                    <div class="error-message" th:if="${errorPrivacidad}" th:text="${errorPrivacidad}"></div>
+                </div>
+
                 <div class="form-group">
                     <button type="submit" class="btn">Confirmar Reserva Online</button>
                 </div>
@@ -200,7 +219,7 @@
                 <a href="https://www.instagram.com/lavaderosepulveda" target="_blank" rel="noopener"><i class="fab fa-instagram"></i> Instagram</a>
             </div>
             <p>&copy; <span th:text="${#temporals.year(#temporals.createNow())}">2026</span> Lavadero Sepúlveda - Todos los derechos reservados</p>
-            <p><a href="/policy" class="privacy-link">Política de Privacidad</a></p>
+            <div th:replace="~{fragments/cookie-banner :: legal-links}"></div>
         </div>
     </footer>
 
@@ -708,6 +727,7 @@
             }
         });
     </script>
+    <div th:replace="~{fragments/cookie-banner :: cookie-banner}"></div>
 </body>
 
 </html>

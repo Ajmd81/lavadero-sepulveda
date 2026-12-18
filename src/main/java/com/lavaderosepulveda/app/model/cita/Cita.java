@@ -116,6 +116,13 @@ public class Cita {
     @Column(name = "origen", length = 10)
     private String origen;
 
+    /**
+     * Fecha y hora en que el cliente aceptó la Política de Privacidad al reservar online.
+     * Sirve como prueba de que se le informó (art. 7.1 RGPD). Lo fija siempre el servidor.
+     */
+    @Column(name = "privacidad_aceptada_en")
+    private LocalDateTime privacidadAceptadaEn;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -233,6 +240,8 @@ public class Cita {
 
     public String getOrigen() { return origen; }
     public void setOrigen(String origen) { this.origen = origen; }
+    public LocalDateTime getPrivacidadAceptadaEn() { return privacidadAceptadaEn; }
+    public void setPrivacidadAceptadaEn(LocalDateTime privacidadAceptadaEn) { this.privacidadAceptadaEn = privacidadAceptadaEn; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

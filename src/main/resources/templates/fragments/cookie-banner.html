@@ -5,37 +5,67 @@
 </head>
 <body>
 
-<!-- Fragment del banner de cookies -->
-<div th:fragment="cookie-banner">
-    <!-- Overlay para bloquear interacción -->
-    <div class="page-overlay" id="pageOverlay"></div>
+<!--
+    Banner de cookies conforme a la Guía sobre el uso de las cookies de la AEPD:
+    - Aceptar, Rechazar y Configurar en la primera capa, con el mismo peso visual.
+    - Nada que no sea técnico se carga antes de aceptar (Google Maps, Analytics).
+    - La elección se puede cambiar en cualquier momento (enlace "Configurar cookies").
 
-    <!-- Banner de Cookies -->
-    <div class="cookie-banner" id="cookieBanner">
+    Uso en cada página, justo antes de </body>:
+        <div th:replace="~{fragments/cookie-banner :: cookie-banner}"></div>
+    y en <head>:
+        <link rel="stylesheet" th:href="@{/css/cookie-banner.css}">
+-->
+<div th:fragment="cookie-banner">
+    <div class="cookie-banner" id="cookieBanner" role="dialog" aria-labelledby="cookieTitle" aria-describedby="cookieText" hidden>
         <div class="cookie-content">
             <div class="cookie-text">
-                <h3>🍪 Política de Cookies y Privacidad</h3>
-                <p>
-                    Utilizamos cookies para mejorar tu experiencia en nuestro sitio web.
-                    Al continuar navegando, aceptas nuestra
-                    <a th:href="@{/policy}" target="_blank">Política de Privacidad</a>
-                    y el uso de cookies.
+                <h3 id="cookieTitle">Usamos cookies</h3>
+                <p id="cookieText">
+                    Usamos cookies técnicas necesarias para que la web funcione y, solo si lo aceptas,
+                    cookies de terceros para mostrar el mapa de Google Maps<span class="js-only-analytics" hidden> y medir
+                    las visitas con Google Analytics</span>. Puedes aceptarlas, rechazarlas o elegir cuáles permites.
+                    Más información en la <a th:href="@{/cookies}">Política de Cookies</a>.
                 </p>
+
+                <div class="cookie-config" id="cookieConfig" hidden>
+                    <label class="cookie-option">
+                        <input type="checkbox" checked disabled>
+                        <span><strong>Necesarias</strong> (siempre activas). Guardan tu elección sobre cookies,
+                            mantienen la sesión del panel de gestión y recuerdan tu nombre en el asistente virtual si se lo das.</span>
+                    </label>
+                    <label class="cookie-option">
+                        <input type="checkbox" id="cookieExternos">
+                        <span><strong>Contenido externo</strong>. Mapa de Google Maps; Google puede instalar sus propias cookies.</span>
+                    </label>
+                    <label class="cookie-option js-only-analytics" hidden>
+                        <input type="checkbox" id="cookieAnaliticas">
+                        <span><strong>Analíticas</strong>. Google Analytics, para saber cuántas personas visitan la web.</span>
+                    </label>
+                </div>
             </div>
             <div class="cookie-buttons">
-                <button class="btn-accept" onclick="acceptCookies()">
-                    ✓ Aceptar Todo
-                </button>
-                <button class="btn-decline" onclick="declineCookies()">
-                    ✗ Rechazar
-                </button>
-                <button class="btn-more-info" onclick="showMoreInfo()">
-                    📋 Más Info
-                </button>
+                <button type="button" class="cookie-btn" id="cookieReject">Rechazar</button>
+                <button type="button" class="cookie-btn" id="cookieConfigure">Configurar</button>
+                <button type="button" class="cookie-btn" id="cookieSave" hidden>Guardar selección</button>
+                <button type="button" class="cookie-btn" id="cookieAccept">Aceptar todas</button>
             </div>
         </div>
     </div>
+    <script th:src="@{/js/cookie-banner.js}" defer></script>
 </div>
+
+<!-- Enlaces legales para el pie de todas las páginas:
+     <div th:replace="~{fragments/cookie-banner :: legal-links}"></div> -->
+<p th:fragment="legal-links" class="legal-links">
+    <a th:href="@{/aviso-legal}">Aviso Legal</a>
+    <span aria-hidden="true">·</span>
+    <a th:href="@{/privacidad}">Política de Privacidad</a>
+    <span aria-hidden="true">·</span>
+    <a th:href="@{/cookies}">Política de Cookies</a>
+    <span aria-hidden="true">·</span>
+    <button type="button" class="link-button" data-cookie-settings>Configurar cookies</button>
+</p>
 
 </body>
 </html>

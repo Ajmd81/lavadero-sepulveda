@@ -451,3 +451,18 @@
 .mt-3 {
     margin-top: 12px;
 }
+/* Aviso de IA y privacidad (Reglamento de IA art. 50 y RGPD art. 13) */
+#chatbot-aviso-ia {
+    margin: 0;
+    padding: 8px 14px;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: #475569;
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+#chatbot-aviso-ia a {
+    color: #0284c7;
+    text-decoration: underline;
+}

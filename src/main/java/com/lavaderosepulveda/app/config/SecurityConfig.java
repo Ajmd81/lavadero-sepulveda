@@ -93,8 +93,8 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; " +
                                 "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; " +
-                                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; " +
-                                "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; " +
+                                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; " +
+                                "font-src 'self' https://cdnjs.cloudflare.com; " +
                                 "img-src 'self' data:; " +
                                 "frame-src https://www.google.com https://maps.google.com; " +
                                 "connect-src 'self' https://lavadero-sepulveda-production.up.railway.app; " +
@@ -133,12 +133,16 @@ public class SecurityConfig {
                                 "/galeria",
                                 "/productos",
                                 "/tarifas",
-                                "/policy"
+                                "/policy",
+                                "/aviso-legal",
+                                "/privacidad",
+                                "/cookies",
+                                "/baja"
                         ).permitAll()
 
                         // 4️⃣ ESTÁTICOS
                         // ──────────────
-                        .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+                        .requestMatchers("/css/**", "/js/**", "/images/**", "/fonts/**", "/favicon.ico").permitAll()
 
                         // 4️⃣.1 SEO - robots, sitemap y URLs antiguas (LegacyRedirectController)
                         // ─────────────────────────────────────────────────────────────────────

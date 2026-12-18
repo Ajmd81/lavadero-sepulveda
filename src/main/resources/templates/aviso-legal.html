@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Aviso Legal – Lavadero Sepúlveda</title>
+    <meta name="description" content="Aviso legal de Lavadero Sepúlveda: datos del titular, condiciones de uso de la web y reservas online.">
+    <link rel="canonical" href="https://www.lavaderosepulveda.es/aviso-legal">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="stylesheet" th:href="@{/css/cookie-banner.css}">
+    <link rel="icon" type="image/x-icon" th:href="@{/images/favicon.ico?v=2}">
+</head>
+
+<body>
+    <header th:replace="~{fragments/site :: header}"></header>
+
+    <section class="container">
+        <article class="legal-container">
+            <h1>Aviso Legal</h1>
+            <p class="legal-updated">Última actualización: 18 de diciembre de 2026</p>
+
+            <h2>1. Datos identificativos</h2>
+            <p>En cumplimiento del artículo 10 de la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la
+                Información y de Comercio Electrónico (LSSI-CE), se informa de los datos del titular de este sitio web:</p>
+            <ul>
+                <li><strong>Titular:</strong> Antonio Jesús Martínez Díaz</li>
+                <li><strong>Nombre comercial:</strong> Lavadero Sepúlveda</li>
+                <li><strong>NIF:</strong> 44372838L</li>
+                <li><strong>Domicilio:</strong> C/ Ingeniero Ruiz de Azua s/n, Local 8, 14006 Córdoba (España)</li>
+                <li><strong>Email:</strong> <a href="mailto:contacto@lavaderosepulveda.es">contacto@lavaderosepulveda.es</a></li>
+                <li><strong>Teléfono:</strong> <a href="tel:+34658527186">658 527 186</a></li>
+                <li><strong>Actividad:</strong> lavado y limpieza de vehículos</li>
+            </ul>
+
+            <h2>2. Objeto</h2>
+            <p>Este sitio web (https://www.lavaderosepulveda.es) informa sobre los servicios de Lavadero Sepúlveda y
+                permite reservar cita previa. El acceso a la web es gratuito y atribuye la condición de usuario, que
+                acepta este Aviso Legal desde el momento en que navega por ella.</p>
+
+            <h2>3. Condiciones de uso</h2>
+            <p>El usuario se compromete a usar la web y sus contenidos de forma lícita, a facilitar datos veraces al
+                reservar cita y a no realizar acciones que puedan dañar el sitio, sobrecargarlo o impedir su uso normal.</p>
+
+            <h2>4. Reservas y pagos</h2>
+            <ul>
+                <li>La reserva online queda asegurada con el pago anticipado del 50 % del servicio mediante Bizum en las
+                    24 horas siguientes a la solicitud.</li>
+                <li>Los precios publicados incluyen IVA salvo que se indique lo contrario. El precio puede
+                    incrementarse entre 3 € y 5 € por exceso de suciedad o pelos de animal, como se informa al reservar.</li>
+                <li>Los cambios de precio no afectan a las citas ya confirmadas.</li>
+                <li>Para cancelar o cambiar una cita, contacta por teléfono, WhatsApp o email con la mayor antelación posible.</li>
+            </ul>
+
+            <h2>5. Propiedad intelectual e industrial</h2>
+            <p>Los textos, imágenes, logotipos y diseño de esta web pertenecen a Antonio Jesús Martínez Díaz o se usan con
+                autorización de sus titulares. Queda prohibida su reproducción, distribución, comunicación pública o
+                transformación sin autorización expresa.</p>
+
+            <h2>6. Responsabilidad</h2>
+            <p>El titular no se hace responsable de interrupciones del servicio, errores técnicos ajenos a su control ni
+                del contenido de los sitios web de terceros a los que se enlaza (redes sociales, WhatsApp, Google Maps).
+                Esos enlaces se ofrecen solo con fines informativos.</p>
+
+            <h2>7. Protección de datos y cookies</h2>
+            <p>El tratamiento de datos personales se rige por la <a th:href="@{/privacidad}">Política de Privacidad</a>
+                y el uso de cookies por la <a th:href="@{/cookies}">Política de Cookies</a>.</p>
+
+            <h2>8. Legislación aplicable y jurisdicción</h2>
+            <p>Este Aviso Legal se rige por la legislación española. Para cualquier controversia, las partes se someten
+                a los juzgados y tribunales que correspondan conforme a la normativa aplicable; si el usuario tiene la
+                condición de consumidor, los de su domicilio.</p>
+
+            <a href="/" class="legal-back">← Volver al inicio</a>
+        </article>
+    </section>
+
+    <footer th:replace="~{fragments/site :: footer}"></footer>
+    <script th:replace="~{fragments/site :: menu-script}"></script>
+    <div th:replace="~{fragments/cookie-banner :: cookie-banner}"></div>
+</body>
+
+</html>

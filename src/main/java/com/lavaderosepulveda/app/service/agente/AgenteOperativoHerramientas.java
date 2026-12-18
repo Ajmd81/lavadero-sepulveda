@@ -10,6 +10,7 @@ import com.lavaderosepulveda.app.model.cita.Cita;
 import com.lavaderosepulveda.app.model.enums.EstadoCita;
 import com.lavaderosepulveda.app.repository.agente.AgenteAccionRepository;
 import com.lavaderosepulveda.app.service.cita.CitaService;
+import com.lavaderosepulveda.app.service.cliente.BajaComunicacionService;
 import com.lavaderosepulveda.app.service.notification.EmailService;
 import com.lavaderosepulveda.app.util.DateTimeFormatUtils;
 import org.slf4j.Logger;
@@ -57,17 +58,20 @@ public class AgenteOperativoHerramientas {
     private final CitaService citaService;
     private final EmailService emailService;
     private final AgenteAccionRepository accionRepository;
+    private final BajaComunicacionService bajas;
     private final String webBaseUrl;
     private final String emailDueno;
 
     public AgenteOperativoHerramientas(ObjectMapper mapper, CitaService citaService, EmailService emailService,
                                        AgenteAccionRepository accionRepository,
+                                       BajaComunicacionService bajas,
                                        @Value("${app.web.base-url:https://lavaderosepulveda.es}") String webBaseUrl,
                                        @Value("${app.agente.autonomo.email-dueno:${spring.mail.username:}}") String emailDueno) {
         this.mapper = mapper;
         this.citaService = citaService;
         this.emailService = emailService;
         this.accionRepository = accionRepository;
+        this.bajas = bajas;
         this.webBaseUrl = webBaseUrl;
         this.emailDueno = emailDueno;
     }
@@ -199,13 +203,18 @@ public class AgenteOperativoHerramientas {
                 "La cita es de hace más de 3 días");
         exigir(c.getFecha().isBefore(LocalDate.now(ZONA)), "Se escribe a partir del día siguiente, no el mismo día");
         exigir(tieneEmail(c), "El cliente no tiene email");
+        exigir(!bajas.estaDeBaja(c.getEmail()), "El cliente pidió no recibir este tipo de emails");
         exigir(!yaHecha(Tipo.RECUPERACION, c.getId(), simular), "Ya se le envió un email de recuperación");
 
         String mensaje = mensajeCliente(in);
         if (!simular) {
-            enviarCliente(c, "¿Buscamos otro día para tu " + c.getTipoLavado().getLabel().toLowerCase() + "?",
-                    "Te echamos de menos", mensaje, Map.of(), null,
+            // Comunicación no imprescindible: lleva enlace de baja (LSSI art. 21.2)
+            Context ctx = contextoBase("Te echamos de menos", c.getNombre(), mensaje, Map.of(), null,
                     "Reservar otro día", webBaseUrl + "/nueva-cita");
+            ctx.setVariable("bajaUrl", bajas.urlBaja(c.getEmail()));
+            emailService.enviarEmailPersonalizado(c.getEmail(),
+                    "¿Buscamos otro día para tu " + c.getTipoLavado().getLabel().toLowerCase() + "?",
+                    "emails/agente-mensaje", ctx);
         }
         return registrar(Tipo.RECUPERACION, c.getId(), "Email de recuperación. Mensaje: " + mensaje, simular);
     }

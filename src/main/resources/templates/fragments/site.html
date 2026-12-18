@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+
+<!-- Cabecera común (usada por las páginas legales) -->
+<header th:fragment="header">
+    <div class="container">
+        <div class="logo-container">
+            <img th:src="@{/images/Logo.jpg}" alt="Logo de Lavadero Sepúlveda, lavadero de coches en Córdoba" class="logo-img">
+            <div class="logo-text">Lavadero Sepúlveda</div>
+        </div>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Abrir menú" aria-controls="mainNav" aria-expanded="false">
+            <i class="fa fa-bars" aria-hidden="true"></i>
+        </button>
+        <nav id="mainNav" aria-label="Menú principal">
+            <a href="/" class="btn btn-white">Inicio</a>
+            <a href="/nueva-cita" class="btn btn-white">Reservar Cita</a>
+            <a href="/horario" class="btn btn-white">Horario</a>
+            <a href="/galeria" class="btn btn-white">Galería</a>
+            <a href="/productos" class="btn btn-white">Productos</a>
+            <a href="/tarifas" class="btn btn-white">Tarifas</a>
+        </nav>
+    </div>
+</header>
+
+<!-- Pie común (usado por las páginas legales) -->
+<footer th:fragment="footer">
+    <div class="container">
+        <div class="contact-info">
+            <p>C/Ingeniero Ruiz de Azua s/n Local 8, 14006 Córdoba</p>
+            <p>Teléfono: <a href="tel:+34658527186">658 527 186</a></p>
+            <p>Email: <a href="mailto:contacto@lavaderosepulveda.es">contacto@lavaderosepulveda.es</a></p>
+        </div>
+        <div class="social-links">
+            <a href="https://www.facebook.com/lavadero.sepulveda.96" target="_blank" rel="noopener"><i class="fab fa-facebook-f" aria-hidden="true"></i> Facebook</a>
+            <a href="https://twitter.com/LavaSepulveda" target="_blank" rel="noopener"><i class="fab fa-twitter" aria-hidden="true"></i> Twitter</a>
+            <a href="https://www.instagram.com/lavaderosepulveda" target="_blank" rel="noopener"><i class="fab fa-instagram" aria-hidden="true"></i> Instagram</a>
+        </div>
+        <p>&copy; <span th:text="${#temporals.year(#temporals.createNow())}">2026</span> Lavadero Sepúlveda - Todos los derechos reservados</p>
+        <div th:replace="~{fragments/cookie-banner :: legal-links}"></div>
+    </div>
+</footer>
+
+<!-- Script del menú móvil -->
+<script th:fragment="menu-script">
+    document.addEventListener('DOMContentLoaded', function () {
+        const menuToggle = document.getElementById('menuToggle');
+        const mainNav = document.getElementById('mainNav');
+        if (!menuToggle || !mainNav) return;
+        if (window.innerWidth <= 768) mainNav.style.display = 'none';
+        menuToggle.addEventListener('click', function () {
+            const abierto = !(mainNav.style.display === 'none' || mainNav.style.display === '');
+            mainNav.style.display = abierto ? 'none' : 'flex';
+            if (!abierto) mainNav.style.flexDirection = 'column';
+            menuToggle.setAttribute('aria-expanded', String(!abierto));
+        });
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > 768) {
+                mainNav.style.display = 'flex';
+                mainNav.style.flexDirection = 'row';
+            } else {
+                mainNav.style.display = 'none';
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

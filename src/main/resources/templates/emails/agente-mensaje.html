@@ -53,6 +53,11 @@
                         Lavadero Sepúlveda · C/ Ingeniero Ruiz de Azúa s/n, Local 8 · Córdoba<br>
                         Teléfono y WhatsApp: <a href="tel:+34658527186" style="color:#0099ff;">658 527 186</a> ·
                         <a href="https://lavaderosepulveda.es" style="color:#0099ff;">lavaderosepulveda.es</a>
+                        <th:block th:if="${bajaUrl}">
+                            <br><br>Te escribimos porque tuviste una cita reservada con nosotros.
+                            Si no quieres recibir más emails como este,
+                            <a th:href="${bajaUrl}" style="color:#0099ff;">date de baja aquí</a>.
+                        </th:block>
                     </td>
                 </tr>
             </table>

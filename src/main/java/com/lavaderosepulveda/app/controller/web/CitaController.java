@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -99,6 +100,7 @@ public class CitaController {
             @Valid @ModelAttribute Cita cita,
             BindingResult bindingResult,
             @RequestParam(value = "website", required = false) String honeypot,
+            @RequestParam(value = "aceptaPrivacidad", defaultValue = "false") boolean aceptaPrivacidad,
             Model model,
             RedirectAttributes redirectAttributes,
             HttpServletRequest httpRequest) {
@@ -121,8 +123,11 @@ public class CitaController {
             return "formulario";
         }
 
-        // ③ Bean Validation
-        if (bindingResult.hasErrors()) {
+        // ③ Bean Validation + aceptación de la Política de Privacidad
+        if (!aceptaPrivacidad) {
+            model.addAttribute("errorPrivacidad", "Debes aceptar la Política de Privacidad para reservar.");
+        }
+        if (bindingResult.hasErrors() || !aceptaPrivacidad) {
             model.addAttribute("tiposLavado", TipoLavado.values());
             return "formulario";
         }
@@ -149,6 +154,8 @@ public class CitaController {
 
             resolverModeloVehiculo(cita);
             cita.setOrigen("WEB");
+            // Se fija en el servidor (nunca se toma del formulario)
+            cita.setPrivacidadAceptadaEn(LocalDateTime.now());
             logger.info("GUARDANDO cita para cliente: {} (email: {})", cita.getNombre(), cita.getEmail());
 
             // crearCita() ya gestiona el envío de email de forma asíncrona internamente

@@ -100,7 +100,8 @@ public class AgenteHerramientas {
         prop(crear, "hora", "string", "Hora HH:mm, una de las devueltas por consultar_disponibilidad");
         ObjectNode conf = ((ObjectNode) crear.get("properties")).putObject("confirmado_por_cliente");
         conf.put("type", "boolean");
-        conf.put("description", "true solo si el cliente ha confirmado EXPLÍCITAMENTE el resumen de la reserva en su último mensaje");
+        conf.put("description", "true solo si el cliente ha confirmado EXPLÍCITAMENTE en su último mensaje el resumen de la reserva, "
+                + "que debe incluir el aviso de la Política de Privacidad");
         required(crear, "nombre", "telefono", "modelo_vehiculo", "codigo_servicio", "fecha", "hora", "confirmado_por_cliente");
         tools.add(tool("crear_reserva",
                 "Crea la reserva. Solo llamarla después de mostrar al cliente un resumen (servicio, precio, fecha, hora, "
@@ -267,6 +268,8 @@ public class AgenteHerramientas {
         cita.setPagoAdelantado(false);
         cita.setOrigen("WEB");
         cita.setObservaciones("[Reserva creada por el asistente IA de la web]");
+        // El resumen que confirma el cliente incluye el aviso de la Política de Privacidad
+        cita.setPrivacidadAceptadaEn(java.time.LocalDateTime.now());
 
         Cita guardada = citaService.crearCita(cita);
         ctx.conversacion().sumarReserva();

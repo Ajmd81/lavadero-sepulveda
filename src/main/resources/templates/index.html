@@ -18,11 +18,10 @@
     <meta name="twitter:site" content="@LavaSepulveda">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="stylesheet" th:href="@{/css/cookie-banner.css}">
     <link rel="icon" type="image/x-icon" th:href="@{/images/favicon.ico?v=2}">
     
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
 <script type="application/ld+json" th:inline="text">
     {
       "@context": "https://schema.org",
@@ -223,9 +222,17 @@
             <p><strong>Dirección:</strong> C/ Ingeniero Ruiz de Azua s/n Local 8, 14006 Córdoba (Esquina con C/ Sor Ángela de la Cruz). Frente al campo de fútbol del Deportivo Córdoba y el Parque de la Asomadilla (zona Norte Sierra, junto a Santa Rosa, Valdeolleros y El Brillante).</p>
             <p><strong>Teléfono y WhatsApp directo:</strong> <a href="tel:+34658527186"><strong>658 527 186</strong></a> · <a href="/horario">Consultar horario</a></p>
             <div class="map-container">
-                <iframe title="Mapa de ubicación de Lavadero Sepúlveda en Córdoba"
-                    src="https://maps.google.com/maps?q=Lavadero+Sepulveda+Cordoba&t=&z=15&ie=UTF8&iwloc=&output=embed"
-                    width="100%" height="300"  allowfullscreen="" loading="lazy"
+                <!-- El mapa de Google solo se carga si el usuario acepta "Contenido externo" (ver cookie-banner.js) -->
+                <div class="consent-placeholder">
+                    <p>El mapa lo ofrece Google Maps, que instala sus propias cookies.<br>
+                        Para verlo aquí, acepta el contenido externo.</p>
+                    <button type="button" class="cookie-btn" data-consent-accept-externos>Cargar mapa</button>
+                    <a href="https://www.google.com/maps/search/?api=1&amp;query=Lavadero+Sep%C3%BAlveda+C%C3%B3rdoba"
+                        target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a>
+                </div>
+                <iframe title="Mapa de ubicación de Lavadero Sepúlveda en Córdoba" hidden
+                    data-consent-src="https://maps.google.com/maps?q=Lavadero+Sepulveda+Cordoba&amp;t=&amp;z=15&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
+                    width="100%" height="300" allowfullscreen="" loading="lazy"
                     referrerpolicy="no-referrer-when-downgrade"></iframe>
             </div>
         </div>
@@ -251,7 +258,7 @@
                 <a href="https://www.instagram.com/lavaderosepulveda" target="_blank" rel="noopener"><i class="fab fa-instagram" aria-hidden="true"></i> Instagram</a>
             </div>
             <p>&copy; <span th:text="${#temporals.year(#temporals.createNow())}">2026</span> Lavadero Sepúlveda - Todos los derechos reservados</p>
-            <p><a href="/policy" class="privacy-link">Política de Privacidad</a></p>
+            <div th:replace="~{fragments/cookie-banner :: legal-links}"></div>
         </div>
     </footer>
 
@@ -289,6 +296,10 @@
                     </svg>
                 </button>
             </div>
+            <p id="chatbot-aviso-ia">
+                Asistente de inteligencia artificial. Tus mensajes se procesan con Claude (Anthropic) para responderte;
+                no compartas datos sensibles. <a th:href="@{/privacidad}" target="_blank" rel="noopener">Privacidad</a>
+            </p>
             <div id="chatbot-messages"></div>
             <div id="chatbot-input">
                 <input type="text" id="user-input" placeholder="Escribe tu mensaje..." aria-label="Mensaje para el asistente"
@@ -329,5 +340,6 @@
             }
         });
     </script>
+    <div th:replace="~{fragments/cookie-banner :: cookie-banner}"></div>
 </body>
 </html>

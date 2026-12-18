@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Darse de baja – Lavadero Sepúlveda</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/fonts.css}">
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <link rel="stylesheet" th:href="@{/css/cookie-banner.css}">
+    <link rel="icon" type="image/x-icon" th:href="@{/images/favicon.ico?v=2}">
+</head>
+
+<body>
+    <header th:replace="~{fragments/site :: header}"></header>
+
+    <section class="container">
+        <article class="legal-container">
+            <h1>Darse de baja</h1>
+
+            <th:block th:if="${!valido}">
+                <p>El enlace no es válido o está incompleto. Si quieres dejar de recibir nuestros emails, escríbenos a
+                    <a href="mailto:contacto@lavaderosepulveda.es">contacto@lavaderosepulveda.es</a> y lo hacemos nosotros.</p>
+            </th:block>
+
+            <th:block th:if="${valido and hecho}">
+                <p>Hecho. No volverás a recibir emails como el de «¿Buscamos otro día?» en
+                    <strong th:text="${email}">email</strong>.</p>
+                <p>Si reservas una cita, seguirás recibiendo solo los emails necesarios para gestionarla
+                    (confirmación, pago y anulación).</p>
+            </th:block>
+
+            <th:block th:if="${valido and !hecho}">
+                <p>¿Quieres dejar de recibir emails como el de «¿Buscamos otro día?» en
+                    <strong th:text="${email}">email</strong>?</p>
+                <p>Seguirás recibiendo los emails necesarios para gestionar las citas que reserves
+                    (confirmación, pago y anulación).</p>
+                <form th:action="@{/baja}" method="post">
+                    <input type="hidden" name="e" th:value="${e}">
+                    <input type="hidden" name="t" th:value="${t}">
+                    <button type="submit" class="cookie-btn">Sí, darme de baja</button>
+                </form>
+            </th:block>
+
+            <a href="/" class="legal-back">← Volver al inicio</a>
+        </article>
+    </section>
+
+    <footer th:replace="~{fragments/site :: footer}"></footer>
+    <script th:replace="~{fragments/site :: menu-script}"></script>
+    <div th:replace="~{fragments/cookie-banner :: cookie-banner}"></div>
+</body>
+
+</html>
