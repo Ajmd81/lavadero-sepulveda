@@ -12,10 +12,11 @@ import api from '../services/api';
  * (enviarWhatsappCompletada). Si falla el cambio de estado, se cierra.
  */
 
-// Enlace de reseñas de Google. Configurable en Vercel con VITE_ENLACE_RESENAS.
-// Se obtiene en Google Business Profile → "Pedir reseñas" (formato https://g.page/r/XXXX/review)
+// Enlace de reseñas: página propia /resena (vista previa en español en WhatsApp),
+// que redirige a Google. El enlace de Google se configura en Railway (APP_RESENAS_GOOGLE_URL).
+// Opcional: sobrescribir con VITE_ENLACE_RESENAS en Vercel.
 export const ENLACE_RESENAS =
-  import.meta.env.VITE_ENLACE_RESENAS || 'https://g.page/r/PON_AQUI_TU_ID/review';
+  import.meta.env.VITE_ENLACE_RESENAS || 'https://www.lavaderosepulveda.es/resena';
 
 const PREFIJO_PAIS = '34';
 

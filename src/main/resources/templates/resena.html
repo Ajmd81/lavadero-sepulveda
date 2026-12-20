@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Déjanos tu reseña – Lavadero Sepúlveda</title>
+    <meta name="description" content="¡Gracias por confiar en nosotros! Valórenos en Google, solo le llevará unos segundos.">
+    <!-- No indexar: es solo una página de paso hacia Google -->
+    <meta name="robots" content="noindex, follow">
+
+    <!-- Vista previa de WhatsApp / redes sociales -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_ES">
+    <meta property="og:site_name" content="Lavadero Sepúlveda">
+    <meta property="og:title" content="Lavadero Sepúlveda · Déjanos tu reseña">
+    <meta property="og:description" content="¡Gracias por confiar en nosotros! Valórenos en Google, solo le llevará unos segundos.">
+    <meta property="og:url" content="https://www.lavaderosepulveda.es/resena">
+    <meta property="og:image" content="https://www.lavaderosepulveda.es/images/Logo.jpg">
+
+    <!-- Redirección a Google (navegadores) -->
+    <meta http-equiv="refresh" th:attr="content='0; url=' + ${enlaceGoogle}">
+    <link rel="icon" type="image/x-icon" th:href="@{/images/favicon.ico?v=2}">
+
+    <style>
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+               font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #1f2937; }
+        .caja { text-align: center; padding: 2rem; max-width: 420px; }
+        .caja img { width: 120px; border-radius: 12px; margin-bottom: 1rem; }
+        .caja a { display: inline-block; margin-top: 1rem; padding: .8rem 1.4rem; border-radius: 8px;
+                  background: #1a73e8; color: #fff; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+
+<body>
+    <div class="caja">
+        <img th:src="@{/images/Logo.jpg}" alt="Lavadero Sepúlveda">
+        <h1>¡Gracias por su visita!</h1>
+        <p>Le llevamos a Google para que pueda dejarnos su reseña…</p>
+        <a th:href="${enlaceGoogle}">Ir a dejar la reseña</a>
+    </div>
+    <script th:inline="javascript">
+        window.location.replace(/*[[${enlaceGoogle}]]*/ 'https://www.google.com');
+    </script>
+</body>
+
+</html>

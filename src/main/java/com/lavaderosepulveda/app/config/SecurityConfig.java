@@ -140,7 +140,8 @@ public class SecurityConfig {
                                 "/aviso-legal",
                                 "/privacidad",
                                 "/cookies",
-                                "/baja"
+                                "/baja",
+                                "/resena"
                         ).permitAll()
 
                         // 4️⃣ ESTÁTICOS
