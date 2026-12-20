@@ -1,146 +1,173 @@
 package com.example.citaslavadero
 
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
-import androidx.lifecycle.Observer
+import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.citaslavadero.database.Cita
+import com.example.citaslavadero.database.EstadosCita
 import com.example.citaslavadero.databinding.FragmentListaCitasBinding
-import com.google.android.material.snackbar.Snackbar
+import com.example.citaslavadero.util.Formatos
+import com.example.citaslavadero.util.AnchoMaximo
+import java.time.LocalDate
 
+/** «Mis citas»: las reservadas desde este móvil, próximas primero y agrupadas por día. */
 class FragmentoListaCitas : Fragment() {
 
     private var _binding: FragmentListaCitasBinding? = null
     private val binding get() = _binding!!
-    private val viewModel: CitaViewModel by viewModels({ requireActivity() })
-    private lateinit var citasAdapter: CitasAdapter
-    private val TAG = "FragmentoListaCitas"
+    private val viewModel: CitaViewModel by activityViewModels()
+    private val adapter = CitasAdapter(onCitaClick = ::mostrarDetalle)
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
+    /** El círculo de carga solo se ve si el cliente ha tirado de la lista (no en las comprobaciones automáticas). */
+    private var recargaManual = false
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentListaCitasBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        Log.d(TAG, "onViewCreated")
+        binding.recyclerViewCitas.layoutManager = LinearLayoutManager(requireContext())
+        binding.recyclerViewCitas.adapter = adapter
+        binding.botonReservarVacio.setOnClickListener { (activity as? MainActivity)?.irAReservar() }
+        AnchoMaximo.aplicar(binding.recyclerViewCitas)
 
-        viewModel.inicializar(requireContext())
-        configurarRecyclerView()
-        configurarObservadores()
-        configurarSwipeRefresh()
+        binding.recargar.setOnRefreshListener {
+            recargaManual = true
+            viewModel.sincronizarCitas(manual = true)
+        }
+        viewModel.sincronizando.observe(viewLifecycleOwner) { ocupado ->
+            if (!ocupado) {
+                recargaManual = false
+                binding.recargar.isRefreshing = false
+            } else if (recargaManual) {
+                binding.recargar.isRefreshing = true
+            }
+        }
+        viewModel.avisoEstado.observe(viewLifecycleOwner) { aviso ->
+            if (aviso != null) {
+                (activity as? MainActivity)?.aviso(aviso)?.show()
+                viewModel.avisoEstadoMostrado()
+            }
+        }
 
-        // Cargar citas del servidor al iniciar
-        cargarCitas()
+        viewModel.citas.observe(viewLifecycleOwner) { citas ->
+            adapter.submitList(construirFilas(citas))
+            binding.vistaVacia.isVisible = citas.isEmpty()
+            binding.recargar.isVisible = citas.isNotEmpty()
+        }
+        // Cuando llega el catálogo, los nombres y precios de los lavados pueden cambiar.
+        viewModel.tiposLavado.observe(viewLifecycleOwner) {
+            viewModel.citas.value?.let { adapter.submitList(construirFilas(it)) }
+        }
+
+        childFragmentManager.setFragmentResultListener(HojaCita.CLAVE_RESULTADO, viewLifecycleOwner) { _, resultado ->
+            val id = resultado.getInt(HojaCita.RES_CITA_ID)
+            val cita = viewModel.citas.value?.firstOrNull { it.id == id } ?: return@setFragmentResultListener
+            when (resultado.getString(HojaCita.RES_ACCION)) {
+                HojaCita.ACCION_QUITAR -> quitar(cita)
+                HojaCita.ACCION_BIZUM_HECHO -> marcarBizumHecho(cita)
+                HojaCita.ACCION_REPETIR -> {
+                    viewModel.repetir(cita)
+                    (activity as? MainActivity)?.irAReservar()
+                }
+            }
+        }
     }
 
-    private fun cargarCitas() {
-        Log.d(TAG, "Cargando citas desde el servidor")
-        viewModel.cargarCitas()
+    private fun construirFilas(citas: List<Cita>): List<FilaCitas> {
+        val hoy = LocalDate.now()
+        val (proximas, pasadas) = citas.partition { (Formatos.parsearFecha(it.fecha) ?: hoy) >= hoy }
+        val filas = mutableListOf<FilaCitas>()
+
+        // Próximas: ya vienen ordenadas (fecha y hora ascendentes).
+        proximas.groupBy { it.fecha }.forEach { (fechaIso, delDia) ->
+            val fecha = Formatos.parsearFecha(fechaIso)
+            filas += FilaCitas.Cabecera(
+                when (fecha) {
+                    hoy -> getString(R.string.cabecera_hoy)
+                    hoy.plusDays(1) -> getString(R.string.cabecera_manana)
+                    null -> fechaIso
+                    else -> Formatos.fechaLargaMayuscula(fecha)
+                }
+            )
+            delDia.forEach { filas += fila(it, pasada = false) }
+        }
+
+        // Pasadas: la más reciente primero.
+        if (pasadas.isNotEmpty()) {
+            filas += FilaCitas.Cabecera(getString(R.string.cabecera_pasadas))
+            pasadas.asReversed().forEach { filas += fila(it, pasada = true) }
+        }
+        return filas
     }
 
-    private fun configurarRecyclerView() {
-        Log.d(TAG, "Configurando RecyclerView")
-        citasAdapter = CitasAdapter(
-            onCitaClick = { cita ->
-                Log.d(TAG, "Cita seleccionada: $cita")
-                mostrarDetallesCita(cita)
+    private fun fila(cita: Cita, pasada: Boolean): FilaCitas.Fila {
+        val fecha = Formatos.parsearFecha(cita.fecha)
+        val hora = if (pasada && fecha != null) "${Formatos.fechaCorta(fecha)} · ${cita.hora}" else cita.hora
+        val faltaBizum = !pasada && cita.estado == EstadosCita.PENDIENTE && !cita.pagoRecibido && cita.remoteId != null
+        val precio = viewModel.precioLavado(cita.tipoLavado)
+        val textoPago = if (faltaBizum && precio != null) {
+            val deposito = Formatos.precio(precio / 2)
+            val plazo = Formatos.plazoBizum(cita.fecha, cita.hora, cita.creadaEn)
+            if (plazo != null) getString(R.string.item_pago_pendiente_plazo, deposito, Formatos.momento(plazo))
+            else getString(R.string.item_pago_pendiente, deposito)
+        } else null
+        return FilaCitas.Fila(
+            cita = cita,
+            hora = hora,
+            lavado = viewModel.nombreLavado(cita.tipoLavado),
+            estado = if (pasada) null else textoEstado(cita.estado),
+            tono = when {
+                faltaBizum -> TonoEstado.ACCION
+                cita.estado == EstadosCita.CANCELADA || cita.estado == EstadosCita.NO_PRESENTADO -> TonoEstado.ALERTA
+                cita.estado == EstadosCita.CONFIRMADA || cita.estado == EstadosCita.EN_PROCESO -> TonoEstado.HECHO
+                else -> TonoEstado.NEUTRO
             },
-            onCitaLongClick = { cita ->
-                Log.d(TAG, "Cita seleccionada para eliminar: $cita")
-                mostrarDialogoEliminar(cita)
-                true
-            }
-        )
-
-        binding.recyclerViewCitas.apply {
-            layoutManager = LinearLayoutManager(context)
-            adapter = citasAdapter
-        }
-    }
-
-    private fun configurarObservadores() {
-        Log.d(TAG, "Configurando observadores")
-
-        // Observar la lista de citas
-        viewModel.todasLasCitas.observe(viewLifecycleOwner, Observer { citas ->
-            Log.d(TAG, "Recibidas ${citas.size} citas para mostrar")
-            citasAdapter.submitList(citas)
-            actualizarVistaVacia(citas.isEmpty())
-        })
-
-        // Observar errores
-        viewModel.errorMessage.observe(viewLifecycleOwner, Observer { mensaje ->
-            mensaje?.let {
-                Log.e(TAG, "Error recibido: $it")
-                Snackbar.make(binding.root, it, Snackbar.LENGTH_LONG).show()
-                viewModel.limpiarError()
-            }
-        })
-
-        // Observar estado de carga
-        viewModel.cargando.observe(viewLifecycleOwner, Observer { cargando ->
-            Log.d(TAG, "Estado de carga: $cargando")
-            binding.progressBar.visibility = if (cargando) View.VISIBLE else View.GONE
-        })
-
-        // Observar estado de sincronización
-        viewModel.sincronizando.observe(viewLifecycleOwner, Observer { sincronizando ->
-            Log.d(TAG, "Estado de sincronización: $sincronizando")
-            binding.swipeRefreshLayout.isRefreshing = sincronizando
-        })
-    }
-
-    private fun configurarSwipeRefresh() {
-        binding.swipeRefreshLayout.setOnRefreshListener {
-            Log.d(TAG, "SwipeRefresh activado, sincronizando datos")
-            viewModel.sincronizar()
-        }
-    }
-
-    private fun actualizarVistaVacia(estaVacia: Boolean) {
-        Log.d(TAG, "Actualizando vista vacía: $estaVacia")
-        binding.textViewSinCitas.visibility = if (estaVacia) View.VISIBLE else View.GONE
-        binding.recyclerViewCitas.visibility = if (estaVacia) View.GONE else View.VISIBLE
-    }
-
-    private fun mostrarDetallesCita(cita: Cita) {
-        // Mostrar detalles de cita
-        val mensaje = """
-            Cliente: ${cita.nombreCliente}
-            Email: ${if (cita.email.isBlank()) "No proporcionado" else cita.email}
-            Vehículo: ${cita.modeloCoche}
-            Teléfono: ${cita.telefono}
-            Fecha: ${cita.fecha}
-            Hora: ${cita.hora}
-            Tipo de lavado: ${cita.tipoLavado}
-            Estado: ${cita.estado}
-        """.trimIndent()
-
-        DialogoConfirmacion.mostrarDialogoConfirmacion(
-            requireContext(),
-            "Detalles de la Cita",
-            mensaje
+            textoPago = textoPago
         )
     }
 
-    private fun mostrarDialogoEliminar(cita: Cita) {
-        DialogoConfirmacion.mostrarDialogoConfirmacion(
-            requireContext(),
-            "Eliminar Cita",
-            "¿Está seguro de que desea eliminar esta cita de ${cita.nombreCliente} el ${cita.fecha} a las ${cita.hora}?"
-        ) {
-            Log.d(TAG, "Confirmada eliminación de cita: $cita")
-            viewModel.eliminarCita(cita)
-        }
+    private fun textoEstado(estado: String) = when (estado) {
+        EstadosCita.PENDIENTE -> getString(R.string.estado_pendiente)
+        EstadosCita.PAGO_ENVIADO -> getString(R.string.estado_pago_enviado)
+        EstadosCita.CONFIRMADA -> getString(R.string.estado_confirmada)
+        EstadosCita.EN_PROCESO -> getString(R.string.estado_en_proceso)
+        EstadosCita.COMPLETADA -> getString(R.string.estado_completada)
+        EstadosCita.NO_PRESENTADO -> getString(R.string.estado_no_presentado)
+        EstadosCita.CANCELADA -> getString(R.string.estado_cancelada)
+        else -> getString(R.string.estado_otro, estado.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
+    }
+
+    private fun mostrarDetalle(cita: Cita) {
+        HojaCita.mostrarDetalle(
+            childFragmentManager,
+            cita,
+            viewModel.nombreLavado(cita.tipoLavado),
+            viewModel.precioLavado(cita.tipoLavado)
+        )
+    }
+
+    /** Quita la cita solo de este móvil, con opción de deshacer. */
+    private fun quitar(cita: Cita) {
+        viewModel.quitarDeLista(cita)
+        (activity as? MainActivity ?: return).aviso(R.string.cita_quitada)
+            .setAction(R.string.boton_deshacer) { viewModel.restaurarEnLista(cita) }
+            .show()
+    }
+
+    /** Anota en este móvil que el Bizum está hecho, hasta que el lavadero lo registre. */
+    private fun marcarBizumHecho(cita: Cita) {
+        viewModel.marcarPagoEnviado(cita)
+        (activity as? MainActivity ?: return).aviso(R.string.bizum_marcado)
+            .setAction(R.string.boton_deshacer) { viewModel.restaurarEnLista(cita) }
+            .show()
     }
 
     override fun onDestroyView() {

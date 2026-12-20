@@ -19,6 +19,9 @@ public class CitaDTO {
 
     private Long id;
 
+    /** UUID público de la cita (solo salida): la app lo usa para consultar el estado. */
+    private String publicId;
+
     @NotBlank(message = "El nombre es obligatorio")
     @Size(min = 2, max = 100, message = "El nombre debe tener entre 2 y 100 caracteres")
     @Pattern(regexp = "^[\\p{L}\\s'\\-\\.]+$",
@@ -122,6 +125,9 @@ public class CitaDTO {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getPublicId() { return publicId; }
+    public void setPublicId(String publicId) { this.publicId = publicId; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }

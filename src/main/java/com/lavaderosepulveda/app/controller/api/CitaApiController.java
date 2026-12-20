@@ -299,6 +299,34 @@ public class CitaApiController {
         return ResponseEntity.ok(tipos);
     }
 
+    // ─── ESTADO DE UNA CITA (API pública — usada por la app móvil) ───────────
+
+    /**
+     * Estado de una cita a partir de su UUID público, que solo conoce quien la reservó.
+     * Devuelve únicamente el estado y el pago: ningún dato personal.
+     * Un UUID mal formado o desconocido responde 404 (no se distingue un caso del otro).
+     */
+    @GetMapping("/citas/publico/{publicId}")
+    public ResponseEntity<Map<String, Object>> obtenerEstadoPublico(@PathVariable String publicId) {
+        try {
+            UUID.fromString(publicId);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+        return citaRepository.findByPublicId(publicId)
+                .map(c -> {
+                    LocalDateTime plazo = c.getCreatedAt() != null ? c.getCreatedAt().plusHours(HORAS_PLAZO_BIZUM) : null;
+                    Map<String, Object> cuerpo = new LinkedHashMap<>();
+                    cuerpo.put("estado", c.getEstado() != null ? c.getEstado().name() : EstadoCita.PENDIENTE.name());
+                    cuerpo.put("pagoAdelantado", Boolean.TRUE.equals(c.isPagoAdelantado()));
+                    cuerpo.put("fecha", c.getFecha() != null ? c.getFecha().toString() : null);
+                    cuerpo.put("hora", c.getHora() != null ? DateTimeFormatUtils.formatearHoraCorta(c.getHora()) : null);
+                    cuerpo.put("plazoPago", plazo != null ? aHoraEspana(plazo).toString() : null);
+                    return ResponseEntity.ok(cuerpo);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     // ─── CREAR CITA (API pública — usada por la app móvil) ───────────────────
 
     @PostMapping("/citas")
