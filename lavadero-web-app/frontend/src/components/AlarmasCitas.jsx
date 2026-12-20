@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { BellRing, Phone, Play, UserX, Clock, Loader2, CheckCircle } from 'lucide-react';
 import citaService from '../services/citaService';
 import { leerAjustesAviso, reproducirTono, detenerTono, segundosRepeticion } from '../utils/tonosAviso';
+import { abrirVentanaWhatsapp, cerrarVentanaWhatsapp, enviarWhatsappCompletada } from '../utils/whatsappCompletada';
 
 /**
  * Alarmas de citas (activas en todas las páginas del panel mientras esté abierto).
@@ -194,10 +195,16 @@ const AlarmasCitas = () => {
 
   const cambiarEstado = async (cita, estado) => {
     detenerTono();
+    // Pestaña para el WhatsApp abierta ya, dentro del clic (si no, el navegador la bloquea)
+    const ventanaWhatsapp = estado === 'COMPLETADA' ? abrirVentanaWhatsapp() : null;
     setGuardando(true);
     setError(null);
     try {
       await citaService.cambiarEstado(cita.id, estado);
+      if (estado === 'COMPLETADA') {
+        const enviado = await enviarWhatsappCompletada(cita, ventanaWhatsapp);
+        if (!enviado) setError(`Cita completada, pero el teléfono "${cita.telefono}" no es válido para WhatsApp`);
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['citas-hoy-alarmas'] }),
         queryClient.invalidateQueries({ queryKey: ['citas-dashboard'] }),
@@ -206,6 +213,7 @@ const AlarmasCitas = () => {
       // Para que Citas y Calendario, si están abiertas, se recarguen
       window.dispatchEvent(new CustomEvent('citas-actualizadas'));
     } catch (err) {
+      cerrarVentanaWhatsapp(ventanaWhatsapp);
       setError(err.response?.data?.mensaje || err.message || 'No se ha podido cambiar el estado');
     } finally {
       setGuardando(false);

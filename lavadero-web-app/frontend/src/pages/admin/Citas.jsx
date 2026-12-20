@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import citaService from '../../services/citaService';
 import api from '../../services/api';
+import { abrirVentanaWhatsapp, cerrarVentanaWhatsapp, enviarWhatsappCompletada } from '../../utils/whatsappCompletada';
 
 // Todos los estados del enum EstadoCita del backend, en el orden natural del flujo
 const ESTADOS_CITA = [
@@ -381,11 +382,19 @@ const Citas = () => {
     }
   };
 
-  const cambiarEstado = async (id, nuevoEstado) => {
+  const cambiarEstado = async (cita, nuevoEstado) => {
+    // Pestaña para el WhatsApp abierta ya, dentro del clic (si no, el navegador la bloquea)
+    const ventanaWhatsapp =
+      nuevoEstado === 'COMPLETADA' && cita.estado !== 'COMPLETADA' ? abrirVentanaWhatsapp() : null;
     try {
-      await citaService.cambiarEstado(id, nuevoEstado);
+      await citaService.cambiarEstado(cita.id, nuevoEstado);
+      if (ventanaWhatsapp) {
+        const enviado = await enviarWhatsappCompletada(cita, ventanaWhatsapp);
+        if (!enviado) setError(`Cita completada, pero el teléfono "${cita.telefono}" no es válido para WhatsApp`);
+      }
       cargarCitas();
     } catch (err) {
+      cerrarVentanaWhatsapp(ventanaWhatsapp);
       setError('Error al cambiar el estado: ' + err.message);
     }
   };
@@ -458,7 +467,7 @@ const Citas = () => {
                     <td className="border border-gray-300 px-4 py-2">
                       <select
                         value={cita.estado}
-                        onChange={(e) => cambiarEstado(cita.id, e.target.value)}
+                        onChange={(e) => cambiarEstado(cita, e.target.value)}
                         className="border border-gray-300 rounded px-2 py-1"
                       >
                         {ESTADOS_CITA.map(({ valor, etiqueta }) => (
