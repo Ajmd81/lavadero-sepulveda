@@ -5,6 +5,7 @@ import com.lavaderosepulveda.app.config.HorariosConfig;
 import com.lavaderosepulveda.app.model.cita.Cita;
 import com.lavaderosepulveda.app.model.cita.HorarioDiaSemana;
 import com.lavaderosepulveda.app.model.enums.DiaSemana;
+import com.lavaderosepulveda.app.model.enums.EstadoCita;
 
 import com.lavaderosepulveda.app.model.enums.TipoLavado;
 
@@ -119,10 +120,7 @@ public class HorarioService {
             }
 
             // ③ Obtener citas
-            List<Cita> citasDelDia = citaRepository.findByFecha(fecha);
-            if (citasDelDia == null) {
-                citasDelDia = new ArrayList<>();
-            }
+            List<Cita> citasDelDia = citasQueOcupan(fecha);
 
             // ④ Filtrar disponibles
             List<LocalTime> resultado = new ArrayList<>();
@@ -160,6 +158,15 @@ public class HorarioService {
             logger.error("ERROR en obtenerHorariosDisponibles para {}: {}", fecha, e.getMessage(), e);
             return new ArrayList<>();
         }
+    }
+
+    /**
+     * Citas del día que ocupan su hora: todas menos las canceladas, cuyo hueco vuelve a quedar libre.
+     */
+    private List<Cita> citasQueOcupan(LocalDate fecha) {
+        return citaRepository.findByFecha(fecha).stream()
+                .filter(cita -> cita.getEstado() != EstadoCita.CANCELADA)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -274,8 +281,8 @@ public class HorarioService {
         // Obtener todas las citas en el rango
         Set<LocalDate> diasOcupados = new HashSet<>();
         for (LocalDate fecha = inicio; !fecha.isAfter(fin); fecha = fecha.plusDays(1)) {
-            List<Cita> citasDelDia = citaRepository.findByFecha(fecha);
-            if (citasDelDia != null && !citasDelDia.isEmpty()) {
+            List<Cita> citasDelDia = citasQueOcupan(fecha);
+            if (!citasDelDia.isEmpty()) {
                 int citasEnDia = citasDelDia.size();
                 int horariosDisponibles = generarHorariosPorDia(fecha).size();
                 // Si está 50% ocupado o más
@@ -327,20 +334,17 @@ public class HorarioService {
     public Set<LocalTime> obtenerHorasOcupadasPorDia(LocalDate fecha) {
         Set<LocalTime> ocupadas = new HashSet<>();
 
-        List<Cita> citasDelDia = citaRepository.findByFecha(fecha);
-        if (citasDelDia != null) {
-            for (Cita cita : citasDelDia) {
-                ocupadas.add(cita.getHora());
-                
-                // Si la cita es de 2 horas, ocupar el slot siguiente también
-                if (cita.getDuracionEstimada() != null && cita.getDuracionEstimada() >= 120) {
-                    ocupadas.add(cita.getHora().plusHours(1));
-                    ocupadas.add(cita.getHora().plusHours(2));
-                }
-                
-                // Tapicería de 2 horas (120 min) ocupa solo 2 slots
-                // Ya se agregó en el bloque anterior, no necesita tratamiento especial
+        for (Cita cita : citasQueOcupan(fecha)) {
+            ocupadas.add(cita.getHora());
+            
+            // Si la cita es de 2 horas, ocupar el slot siguiente también
+            if (cita.getDuracionEstimada() != null && cita.getDuracionEstimada() >= 120) {
+                ocupadas.add(cita.getHora().plusHours(1));
+                ocupadas.add(cita.getHora().plusHours(2));
             }
+            
+            // Tapicería de 2 horas (120 min) ocupa solo 2 slots
+            // Ya se agregó en el bloque anterior, no necesita tratamiento especial
         }
 
         return ocupadas;
@@ -394,7 +398,7 @@ public class HorarioService {
      */
     public boolean cabenTodasLasCitasDelDia(LocalDate fecha) {
         List<LocalTime> horariosDelDia = generarHorariosPorDia(fecha);
-        long citasDelDia = citaRepository.countByFecha(fecha);
+        long citasDelDia = citasQueOcupan(fecha).size();
         return citasDelDia <= horariosDelDia.size();
     }
 

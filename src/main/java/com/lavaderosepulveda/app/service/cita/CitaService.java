@@ -477,6 +477,7 @@ public class CitaService {
             
             // Validar que NO hay otra cita de tapicería en los 2 slots de 08:00, 09:00
             List<Cita> citasEnBloque = citaRepository.findByFecha(fecha).stream()
+                    .filter(c -> c.getEstado() != EstadoCita.CANCELADA)
                     .filter(c -> (c.getTipoLavado() == TipoLavado.TAPICERIA_SIN_DESMONTAR 
                             || c.getTipoLavado() == TipoLavado.TAPICERIA_DESMONTANDO)
                             && (c.getHora().equals(LocalTime.of(8, 0)) 
