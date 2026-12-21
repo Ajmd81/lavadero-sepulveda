@@ -347,9 +347,9 @@ public class DataInitializer implements CommandLineRunner {
         monovolumenes.put("Opel", Arrays.asList("zafira", "meriva", "mokka", "crossland", "grandland"));
         monovolumenes.put("Renault",
                 Arrays.asList("scenic", "grand scenic", "espace", "modus", "captur", "kadjar", "arkana"));
-        monovolumenes.put("Peugeot", Arrays.asList("1007", "807", "c8", "3008", "2008", "e-3008"));
+        monovolumenes.put("Peugeot", Arrays.asList("1007", "807", "3008", "2008", "e-3008"));
         monovolumenes.put("Citroën", Arrays.asList("c3 aircross", "c4 aircross", "c5 aircross",
-                "c3 picasso", "c4 picasso", "grand c4 picasso", "xsara picasso"));
+                "c3 picasso", "c4 picasso", "grand c4 picasso", "xsara picasso", "c8"));
         monovolumenes.put("BMW",
                 Arrays.asList("serie 2 active tourer", "serie 2 gran tourer", "i3", "x1", "x2", "ix1", "ix3"));
         monovolumenes.put("Mercedes", Arrays.asList("clase b", "clase r", "clase v", "vaneo", "gla", "glb",
