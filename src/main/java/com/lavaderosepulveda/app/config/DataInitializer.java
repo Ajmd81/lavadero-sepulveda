@@ -260,7 +260,7 @@ public class DataInitializer implements CommandLineRunner {
         turismos.put("Volkswagen",
                 Arrays.asList("golf", "polo", "passat", "jetta", "arteon", "vento", "bora", "id.3", "scirocco", "eos"));
         turismos.put("Seat", Arrays.asList("ibiza", "leon", "toledo", "cordoba", "exeo"));
-        turismos.put("Cupra", Arrays.asList("cupra born", "cupra leon"));
+        turismos.put("Cupra", Arrays.asList("born", "cupra leon"));
         turismos.put("Ford",
                 Arrays.asList("fiesta", "focus", "mondeo", "fusion", "escort", "sierra", "mustang", "mustang mach-e"));
         turismos.put("Opel", Arrays.asList("corsa", "astra", "insignia", "vectra", "calibra", "omega", "corsa-e"));
@@ -299,7 +299,7 @@ public class DataInitializer implements CommandLineRunner {
         turismos.put("Porsche", Arrays.asList("panamera", "taycan", "911", "boxster", "cayman"));
         turismos.put("Jaguar", Arrays.asList("xe", "xf", "xj"));
         turismos.put("Lexus", Arrays.asList("is", "es", "gs", "ls", "lc"));
-        turismos.put("Mini", Arrays.asList("mini cooper", "mini one", "mini clubman"));
+        turismos.put("Mini", Arrays.asList("cooper", "mini one", "clubman"));
         turismos.put("Dacia", Arrays.asList("sandero", "logan"));
         turismos.put("Suzuki", Arrays.asList("swift", "baleno"));
         turismos.put("DS", Arrays.asList("ds 3", "ds 4", "ds 9"));
@@ -332,7 +332,7 @@ public class DataInitializer implements CommandLineRunner {
         rancheras.put("Skoda", Arrays.asList("octavia combi", "superb combi", "fabia combi"));
         rancheras.put("Volvo", Arrays.asList("v40", "v60", "v90"));
         rancheras.put("Jaguar", Arrays.asList("xf sportbrake"));
-        rancheras.put("Mini", Arrays.asList("mini countryman"));
+        rancheras.put("Mini", Arrays.asList("countryman"));
         database.put("ranchera", rancheras);
 
         // ─────────────────────────────────────────────────────────
@@ -344,7 +344,7 @@ public class DataInitializer implements CommandLineRunner {
         monovolumenes.put("Volkswagen",
                 Arrays.asList("golf sportsvan", "touran", "sharan", "t-cross", "t-roc", "tiguan", "id.4"));
         monovolumenes.put("Seat", Arrays.asList("altea xl", "alhambra", "arona", "ateca"));
-        monovolumenes.put("Cupra", Arrays.asList("cupra ateca", "cupra formentor", "cupra terramar"));
+        monovolumenes.put("Cupra", Arrays.asList("cupra ateca", "formentor", "terramar"));
         monovolumenes.put("Ford", Arrays.asList("b-max", "c-max", "s-max", "galaxy", "kuga", "ecosport", "puma"));
         monovolumenes.put("Opel", Arrays.asList("zafira", "meriva", "mokka", "crossland", "grandland"));
         monovolumenes.put("Renault",
@@ -377,11 +377,11 @@ public class DataInitializer implements CommandLineRunner {
         monovolumenes.put("Jeep", Arrays.asList("renegade", "compass"));
         monovolumenes.put("Suzuki", Arrays.asList("vitara", "s-cross", "across"));
         monovolumenes.put("Dacia", Arrays.asList("duster", "spring", "jogger"));
-        monovolumenes.put("Mini", Arrays.asList("mini paceman", "mini aceman"));
+        monovolumenes.put("Mini", Arrays.asList("paceman", "aceman"));
         monovolumenes.put("Lexus", Arrays.asList("ux", "nx"));
         monovolumenes.put("DS", Arrays.asList("ds 3 crossback", "ds 4 crossback", "ds 7"));
         // ── Marcas chinas ──
-        monovolumenes.put("MG", Arrays.asList("mg zs", "mg hs", "mg one", "ehs", "marvel r"));
+        monovolumenes.put("MG", Arrays.asList("zs", "hs", "mg one", "ehs", "marvel r"));
         monovolumenes.put("BYD", Arrays.asList("yuan plus", "song plus", "tang", "atto 3"));
         monovolumenes.put("Jaecoo", Arrays.asList("jaecoo 7", "jaecoo 8"));
         monovolumenes.put("Omoda", Arrays.asList("omoda 5", "omoda 5 ev"));
@@ -423,7 +423,7 @@ public class DataInitializer implements CommandLineRunner {
         todoterrenos.put("Jeep", Arrays.asList("grand cherokee", "wrangler", "gladiator", "commander"));
         todoterrenos.put("Lexus", Arrays.asList("rx", "lx", "tx", "gx"));
         // ── Marcas chinas ──
-        todoterrenos.put("MG", Arrays.asList("mg gloster", "mg rh8"));
+        todoterrenos.put("MG", Arrays.asList("gloster", "rh8"));
         todoterrenos.put("BYD", Arrays.asList("yangwang u8", "tang ev", "sea lion 9"));
         todoterrenos.put("Jaecoo", Arrays.asList("jaecoo 9"));
         todoterrenos.put("Chery", Arrays.asList("tiggo 9"));
