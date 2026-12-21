@@ -11,6 +11,7 @@ import { CampoTexto, type EntradaTexto } from '@/components/reserva/CampoTexto';
 import { ResumenReserva } from '@/components/reserva/ResumenReserva';
 import { SelectorHoras } from '@/components/reserva/SelectorHoras';
 import { etiquetaLavado } from '@/lib/catalogo';
+import { textoCoche } from '@/lib/coches';
 import { fechaLargaMayuscula, normalizarTelefono } from '@/lib/formatos';
 import {
   LONGITUD,
@@ -20,9 +21,18 @@ import {
   type ErroresReserva,
 } from '@/lib/validacionReserva';
 import { useCitas } from '@/store/citas';
-import { useReserva, type DatosCliente, type EstadoReserva } from '@/store/reserva';
+import { useReserva, type DatosCliente, type EstadoLavados, type EstadoReserva } from '@/store/reserva';
 import { NEGOCIO, T } from '@/textos/es';
 import { ANCHO_MAXIMO, espacio, TOQUE_MINIMO, useColores } from '@/theme';
+
+const DESPLEGABLE = { ios: 'chevron.down', android: 'arrow_drop_down' } as const;
+
+const AYUDA_TIPO: Record<EstadoLavados['tipo'], string> = {
+  sinCoche: T.ayudaTipoSinCoche,
+  cargando: T.ayudaTipoCargando,
+  disponibles: T.ayudaTipoLavado,
+  error: T.ayudaTipoLavado,
+};
 
 /** Nueva cita (FragmentoNuevaCita.kt). Orden: día y hora, coche, datos. */
 export default function Reservar() {
@@ -32,7 +42,6 @@ export default function Reservar() {
 
   // Al abrir, con los datos de la última reserva si ya han llegado (los que lleguen luego, por suscripción).
   const inicial = useReserva.getState().rellenar;
-  const [modelo, setModelo] = useState(inicial?.modelo ?? '');
   const [nombre, setNombre] = useState(inicial?.nombre ?? '');
   const [telefono, setTelefono] = useState(inicial?.telefono ?? '');
   const [email, setEmail] = useState(inicial?.email ?? '');
@@ -41,16 +50,20 @@ export default function Reservar() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   /** Posición de cada campo dentro del contenido, para ir al primer error. */
   const posiciones = useRef<Partial<Record<CampoReserva, number>>>({});
-  const refModelo = useRef<EntradaTexto>(null);
   const refNombre = useRef<EntradaTexto>(null);
   const refTelefono = useRef<EntradaTexto>(null);
   const refEmail = useRef<EntradaTexto>(null);
   const enviando = s.estadoReserva.tipo === 'enviando';
 
-  // Un error de «Día», «Hora» o «Tipo de lavado» desaparece en cuanto se elige algo.
+  // El lavado solo vale si se sabe que es de los del coche elegido.
+  const tipo = s.estadoLavados.tipo === 'disponibles' ? s.tipo : null;
+
+  // Un error de lo que se elige en una hoja (día, hora, coche, lavado) desaparece en cuanto se elige algo.
   const errorFecha = s.fecha ? null : errores.fecha;
   const errorHora = s.hora ? null : errores.hora;
-  const errorTipo = s.tipo ? null : errores.tipo;
+  const errorMarca = s.marca ? null : errores.marca;
+  const errorModelo = s.modelo ? null : errores.modelo;
+  const errorTipo = tipo ? null : errores.tipo;
 
   function guardarPosicion(campo: CampoReserva, y: number) {
     posiciones.current[campo] = y;
@@ -62,8 +75,7 @@ export default function Reservar() {
     scroll.current?.scrollTo({ y: Math.max(0, (posiciones.current[campo] ?? 0) - 32), animated: true });
   }
   function enfocar(campo: CampoReserva) {
-    const refs: Partial<Record<CampoReserva, typeof refModelo>> = {
-      modelo: refModelo,
+    const refs: Partial<Record<CampoReserva, typeof refNombre>> = {
       nombre: refNombre,
       telefono: refTelefono,
       email: refEmail,
@@ -79,7 +91,6 @@ export default function Reservar() {
       poner(datos.nombre, setNombre);
       poner(datos.telefono, setTelefono);
       poner(datos.email, setEmail);
-      poner(datos.modelo, setModelo);
       if (datos.sobrescribir) scroll.current?.scrollTo({ y: 0, animated: true });
       useReserva.getState().rellenoAplicado();
     };
@@ -94,8 +105,9 @@ export default function Reservar() {
     const valores = {
       fecha: s.fecha,
       hora: s.hora,
-      tipoElegido: !!s.tipo,
-      modelo: modelo.trim(),
+      tipoElegido: !!tipo,
+      marcaElegida: !!s.marca,
+      modelo: s.marca && s.modelo ? textoCoche(s.marca.nombre, s.modelo.nombre) : '',
       nombre: nombre.trim(),
       telefono: normalizarTelefono(telefono),
       email: email.trim(),
@@ -181,37 +193,45 @@ export default function Reservar() {
         <Texto rol="seccion" color="primary" accessibilityRole="header" style={styles.seccion}>
           {T.seccionTuCoche}
         </Texto>
+        <View onLayout={(e) => guardarPosicion('marca', e.nativeEvent.layout.y)}>
+          <CampoSelector
+            etiqueta={T.campoMarca}
+            valor={s.marca?.nombre ?? null}
+            ayuda={s.estadoCoches === 'cargando' ? T.ayudaCochesCargando : undefined}
+            error={s.estadoCoches === 'error' ? T.errorCochesNoCargados : errorMarca}
+            icono={DESPLEGABLE}
+            accion={T.tituloElegirMarca}
+            disabled={enviando || s.estadoCoches === 'cargando'}
+            onPress={() => (s.estadoCoches === 'error' ? s.cargarCoches() : router.push('/elegir-marca'))}
+          />
+        </View>
         <View onLayout={(e) => guardarPosicion('modelo', e.nativeEvent.layout.y)}>
-          <CampoTexto
-            ref={refModelo}
+          <CampoSelector
             etiqueta={T.campoModelo}
-            ayuda={T.ayudaModelo}
-            error={errores.modelo}
-            value={modelo}
-            onChangeText={(t) => {
-              setModelo(t);
-              quitarError('modelo');
-            }}
-            editable={!enviando}
-            autoCapitalize="words"
-            autoCorrect={false}
-            maxLength={LONGITUD.modelo}
-            returnKeyType="next"
-            submitBehavior="blurAndSubmit"
-            // Tras escribir el coche, «Siguiente» abre la lista de lavados.
-            onSubmitEditing={() => router.push('/tipo-lavado')}
+            valor={s.modelo?.nombre ?? null}
+            ayuda={s.marca ? undefined : T.ayudaModeloSinMarca}
+            error={errorModelo}
+            icono={DESPLEGABLE}
+            accion={T.tituloElegirModelo}
+            disabled={enviando || !s.marca}
+            onPress={() => router.push('/elegir-modelo')}
           />
         </View>
         <View onLayout={(e) => guardarPosicion('tipo', e.nativeEvent.layout.y)}>
           <CampoSelector
             etiqueta={T.campoTipoLavado}
-            valor={s.tipo ? etiquetaLavado(s.tipo) : null}
-            ayuda={T.ayudaTipoLavado}
-            error={errorTipo}
-            icono={{ ios: 'chevron.down', android: 'arrow_drop_down' }}
+            valor={tipo ? etiquetaLavado(tipo) : null}
+            ayuda={AYUDA_TIPO[s.estadoLavados.tipo]}
+            error={s.estadoLavados.tipo === 'error' ? T.errorLavadosNoCargados : errorTipo}
+            icono={DESPLEGABLE}
             accion={T.errorTipoVacio}
-            disabled={enviando || s.opciones.length === 0}
-            onPress={() => router.push('/tipo-lavado')}
+            disabled={
+              enviando ||
+              s.opciones.length === 0 ||
+              s.estadoLavados.tipo === 'sinCoche' ||
+              s.estadoLavados.tipo === 'cargando'
+            }
+            onPress={() => (s.estadoLavados.tipo === 'error' ? s.cargarLavados() : router.push('/tipo-lavado'))}
           />
         </View>
 
@@ -282,7 +302,7 @@ export default function Reservar() {
           />
         </View>
 
-        <ResumenReserva fecha={s.fecha} hora={s.hora} tipo={s.tipo} catalogoLocal={s.catalogoLocal} />
+        <ResumenReserva fecha={s.fecha} hora={s.hora} tipo={tipo} catalogoLocal={s.catalogoLocal} />
 
         {/* Toda la fila abre la política (no solo las palabras del enlace). */}
         <Pressable

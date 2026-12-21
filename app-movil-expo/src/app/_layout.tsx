@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { ArranqueAnimado } from '@/components/ArranqueAnimado';
 import { AvisoInferior } from '@/components/AvisoInferior';
 import { useVigilanteRed } from '@/hooks/useVigilanteRed';
 import { prepararBaseDeDatos } from '@/lib/db';
@@ -52,6 +53,7 @@ export default function RootLayout() {
     [MONTSERRAT]: require('@/assets/fonts/Montserrat-Bold.ttf'),
   });
   const [baseLista, setBaseLista] = useState(false);
+  const [arrancando, setArrancando] = useState(true);
   const iniciar = useReserva((s) => s.iniciar);
   useVigilanteRed();
 
@@ -61,14 +63,13 @@ export default function RootLayout() {
       .finally(() => setBaseLista(true));
   }, []);
 
+  // Si la fuente fallara, la app sigue con la del sistema: no se queda en el arranque.
   const listo = (fuentesListas || !!errorFuentes) && baseLista;
 
   useEffect(() => {
     if (!listo) return;
     iniciar();
     useCitas.getState().cargar();
-    // Si la fuente fallara, la app sigue con la del sistema: no se queda en el arranque.
-    SplashScreen.hideAsync();
   }, [listo, iniciar]);
 
   if (!listo) return null;
@@ -79,11 +80,15 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.background } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="elegir-dia" options={hoja([0.75, 1])} />
+        <Stack.Screen name="elegir-marca" options={hoja([0.75, 1])} />
+        <Stack.Screen name="elegir-modelo" options={hoja([0.75, 1])} />
         <Stack.Screen name="tipo-lavado" options={hoja([0.6, 1])} />
         {/* Se abre entera: lo importante (los datos del Bizum) no debe quedar bajo el borde. */}
         <Stack.Screen name="cita/[id]" options={hoja([1])} />
       </Stack>
       <AvisoInferior />
+      {/* Encima de todo: recoge el logotipo del arranque nativo, lo anima y deja ver la app. */}
+      {arrancando && <ArranqueAnimado alTerminar={() => setArrancando(false)} />}
     </ThemeProvider>
   );
 }

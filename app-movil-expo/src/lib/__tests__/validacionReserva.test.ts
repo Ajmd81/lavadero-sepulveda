@@ -9,6 +9,7 @@ const valida: ValoresReserva = {
   fecha: '2026-12-22',
   hora: '10:00',
   tipoElegido: true,
+  marcaElegida: true,
   modelo: 'Seat León 1.6',
   nombre: "María José O'Neill-Peña",
   telefono: '658527186',
@@ -43,6 +44,13 @@ describe('validarReserva', () => {
       'Debe tener 9 cifras y empezar por 6, 7, 8 o 9',
     );
     expect(validarReserva({ ...valida, telefono: '' }).telefono).toBe('Escribe un teléfono de contacto');
+  });
+
+  test('sin marca pide la marca, no el modelo; con marca, el modelo', () => {
+    const e = validarReserva({ ...valida, marcaElegida: false, modelo: '' });
+    expect(e.marca).toBe('Elige la marca');
+    expect(e.modelo).toBeUndefined();
+    expect(validarReserva({ ...valida, modelo: '' }).modelo).toBe('Elige el modelo');
   });
 
   test('modelo con caracteres no permitidos', () => {

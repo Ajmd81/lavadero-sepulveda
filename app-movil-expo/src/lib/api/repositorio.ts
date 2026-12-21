@@ -7,6 +7,7 @@
 import NetInfo from '@react-native-community/netinfo';
 
 import { catalogoRespaldo, descripcionLavado, type OpcionLavado } from '../catalogo';
+import { crearCatalogo, type MarcaCoche } from '../coches';
 import { guardarCita, citasConsultables, EstadosCita, type Cita, type CitaNueva } from '../db';
 import { hoyIso } from '../formatos';
 import { leerJson, peticion, SinRespuestaError } from './cliente';
@@ -135,6 +136,46 @@ export async function tiposLavado(): Promise<Catalogo> {
     console.warn('Catálogo de lavados no disponible, uso el local', e);
   }
   return { opciones: catalogoRespaldo(), local: true };
+}
+
+/** Marcas y modelos de coche, ya ordenados y sin repetidos. */
+export async function marcasCoche(): Promise<Resultado<MarcaCoche[]>> {
+  try {
+    const r = await peticion('api/vehicle/brands-models');
+    const cuerpo = await leerJson<Record<string, unknown>>(r);
+    if (r.ok && cuerpo && typeof cuerpo === 'object') {
+      const marcas = crearCatalogo(cuerpo);
+      if (marcas.length > 0) return ok(marcas);
+    }
+    return error(T.errorCochesNoCargados);
+  } catch (e) {
+    return error(T.errorCochesNoCargados, e instanceof SinRespuestaError);
+  }
+}
+
+/**
+ * Códigos de los lavados que ofrece el servidor para un modelo (los de su tamaño y los generales).
+ * Si el modelo está repetido con tamaños distintos, los de todos: el cliente ve cuál es el suyo.
+ */
+export async function lavadosDeModelo(ids: readonly number[]): Promise<Resultado<string[]>> {
+  try {
+    const listas = await Promise.all(
+      ids.map(async (id) => {
+        const r = await peticion(`api/vehicle/classify-by-id?id=${id}`);
+        const cuerpo = await leerJson<{ availableServices?: unknown }>(r);
+        if (!r.ok || !Array.isArray(cuerpo?.availableServices)) return null;
+        // Según la versión del servidor, cada lavado es su código o un objeto con «name».
+        return cuerpo.availableServices
+          .map((s) => (typeof s === 'string' ? s : s?.name))
+          .filter((s): s is string => typeof s === 'string');
+      }),
+    );
+    // Si falta alguna respuesta la lista podría estar incompleta: mejor reintentar.
+    if (listas.some((l) => !l?.length)) return error(T.errorLavadosNoCargados);
+    return ok([...new Set(listas.flatMap((l) => l ?? []))]);
+  } catch (e) {
+    return error(T.errorLavadosNoCargados, e instanceof SinRespuestaError);
+  }
 }
 
 /** Días cerrados (ISO). Si falla, vacío: el servidor no ofrecerá horas ese día. */

@@ -51,6 +51,13 @@ export function descripcionLavado(valor: string): string | null {
   return null;
 }
 
+/** Lavados que sirven para el coche elegido: los de su tamaño y los que valen para cualquiera. */
+export function lavadosDelCoche(opciones: readonly OpcionLavado[], valores: readonly string[]) {
+  const suyos = opciones.filter((o) => valores.includes(o.valor));
+  const esDelCoche = (o: OpcionLavado) => o.valor.startsWith('LAVADO_');
+  return { propios: suyos.filter(esDelCoche), generales: suyos.filter((o) => !esDelCoche(o)) };
+}
+
 export function catalogoRespaldo(): OpcionLavado[] {
   return RESPALDO.map(([valor, nombre, p]) => ({ valor, nombre, precio: p, descripcion: descripcionLavado(valor) }));
 }

@@ -4,10 +4,19 @@
  */
 import { T } from '@/textos/es';
 
-export type CampoReserva = 'fecha' | 'hora' | 'modelo' | 'tipo' | 'nombre' | 'telefono' | 'email';
+export type CampoReserva = 'fecha' | 'hora' | 'marca' | 'modelo' | 'tipo' | 'nombre' | 'telefono' | 'email';
 
 /** Orden en pantalla: día y hora, coche, datos. */
-export const ORDEN_CAMPOS: readonly CampoReserva[] = ['fecha', 'hora', 'modelo', 'tipo', 'nombre', 'telefono', 'email'];
+export const ORDEN_CAMPOS: readonly CampoReserva[] = [
+  'fecha',
+  'hora',
+  'marca',
+  'modelo',
+  'tipo',
+  'nombre',
+  'telefono',
+  'email',
+];
 
 export const PATRON_NOMBRE = /^[\p{L}\s'\-.]+$/u;
 export const PATRON_TELEFONO = /^[6789]\d{8}$/;
@@ -23,8 +32,10 @@ export interface ValoresReserva {
   fecha: string | null;
   hora: string | null;
   tipoElegido: boolean;
-  /** Ya recortados (trim) y, el teléfono, normalizado. */
+  marcaElegida: boolean;
+  /** Marca y modelo juntos; vacío si falta elegir el modelo. */
   modelo: string;
+  /** Ya recortados (trim) y, el teléfono, normalizado. */
   nombre: string;
   telefono: string;
   email: string;
@@ -38,7 +49,9 @@ export function validarReserva(v: ValoresReserva): ErroresReserva {
   // La hora solo se pide cuando ya hay día (sin día, el error está en «Día»).
   else if (!v.hora) e.hora = T.errorHoraVacia;
 
-  if (!v.modelo) e.modelo = T.errorModeloVacio;
+  if (!v.marcaElegida) e.marca = T.errorMarcaVacia;
+  // El modelo solo se pide cuando ya hay marca.
+  else if (!v.modelo) e.modelo = T.errorModeloVacio;
   else if (!PATRON_MODELO.test(v.modelo)) e.modelo = T.errorModeloFormato;
 
   if (!v.tipoElegido) e.tipo = T.errorTipoVacio;

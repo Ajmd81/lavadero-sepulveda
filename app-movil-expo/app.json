@@ -31,11 +31,11 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#F8F9FF",
-          "image": "./assets/images/logo_lavadero.png",
+          "image": "./assets/images/logo_arranque.png",
           "imageWidth": 120,
           "dark": {
             "backgroundColor": "#111418",
-            "image": "./assets/images/logo_lavadero.png"
+            "image": "./assets/images/logo_arranque.png"
           }
         }
       ],

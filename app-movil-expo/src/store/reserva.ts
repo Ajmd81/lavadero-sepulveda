@@ -6,6 +6,7 @@ import { create } from 'zustand';
 
 import * as repo from '@/lib/api/repositorio';
 import type { OpcionLavado } from '@/lib/catalogo';
+import { buscarCoche, type MarcaCoche, type ModeloCoche } from '@/lib/coches';
 import { ultimaCita, type Cita } from '@/lib/db';
 import { useCitas } from '@/store/citas';
 import { hoyIso, sumarDias } from '@/lib/formatos';
@@ -18,6 +19,16 @@ export type EstadoHoras =
   | { tipo: 'sinHuecos' }
   | { tipo: 'error'; mensaje: string };
 
+/** Lista de marcas y modelos. */
+export type EstadoCoches = 'cargando' | 'lista' | 'error';
+
+/** Lavados del modelo elegido (códigos). */
+export type EstadoLavados =
+  | { tipo: 'sinCoche' }
+  | { tipo: 'cargando' }
+  | { tipo: 'disponibles'; valores: string[] }
+  | { tipo: 'error' };
+
 export type EstadoReserva =
   | { tipo: 'inactivo' }
   | { tipo: 'enviando' }
@@ -25,12 +36,11 @@ export type EstadoReserva =
   /** codigo: 409 = la hora ya está ocupada; 429 = demasiados intentos. */
   | { tipo: 'fallida'; mensaje: string; sinConexion: boolean; codigo?: number };
 
-/** Datos del cliente para rellenar el formulario. */
+/** Datos del cliente para rellenar el formulario (el coche va aparte: marca y modelo). */
 export interface DatosCliente {
   nombre: string;
   telefono: string;
   email: string;
-  modelo: string;
   /** false = solo rellena los campos vacíos (al abrir); true = sustituye («Reservar otra igual»). */
   sobrescribir: boolean;
 }
@@ -40,6 +50,13 @@ interface Estado {
   /** true si el catálogo es el de la app porque el del lavadero no respondió. */
   catalogoLocal: boolean;
   diasCerrados: string[];
+  marcas: MarcaCoche[];
+  estadoCoches: EstadoCoches;
+  marca: MarcaCoche | null;
+  modelo: ModeloCoche | null;
+  estadoLavados: EstadoLavados;
+  /** Coche de una reserva anterior, por buscar cuando lleguen las marcas. */
+  cochePendiente: string | null;
   tipo: OpcionLavado | null;
   fecha: string | null;
   hora: string | null;
@@ -53,6 +70,12 @@ interface Estado {
 
   iniciar: () => void;
   cargarCatalogos: () => void;
+  cargarCoches: () => void;
+  elegirMarca: (marca: MarcaCoche) => void;
+  elegirModelo: (modelo: ModeloCoche) => void;
+  /** Elige el coche de una reserva anterior («Seat León»), si está en la lista. */
+  ponerCoche: (texto: string) => void;
+  cargarLavados: () => void;
   ponerConexion: (hay: boolean) => void;
   alVolverLaRed: () => void;
   elegirTipo: (opcion: OpcionLavado) => void;
@@ -69,12 +92,20 @@ interface Estado {
 
 /** Para descartar respuestas de horas de un día que ya no está elegido. */
 let peticionHoras = 0;
+/** Lo mismo con los lavados de un coche que ya no está elegido. */
+let peticionLavados = 0;
 let iniciado = false;
 
 export const useReserva = create<Estado>()((set, get) => ({
   opciones: [],
   catalogoLocal: false,
   diasCerrados: [],
+  marcas: [],
+  estadoCoches: 'cargando',
+  marca: null,
+  modelo: null,
+  estadoLavados: { tipo: 'sinCoche' },
+  cochePendiente: null,
   tipo: null,
   fecha: null,
   hora: null,
@@ -89,6 +120,7 @@ export const useReserva = create<Estado>()((set, get) => ({
     if (iniciado) return;
     iniciado = true;
     get().cargarCatalogos();
+    get().cargarCoches();
     ultimaCita()
       .then((c) => {
         if (c) {
@@ -97,10 +129,11 @@ export const useReserva = create<Estado>()((set, get) => ({
               nombre: c.nombreCliente,
               telefono: c.telefono,
               email: c.email,
-              modelo: c.modeloCoche,
               sobrescribir: false,
             },
           });
+          // Sin pisar lo que ya se haya elegido.
+          if (!get().marca) get().ponerCoche(c.modeloCoche);
         }
       })
       .catch((e) => console.warn('No se pudo leer la última cita', e));
@@ -110,7 +143,9 @@ export const useReserva = create<Estado>()((set, get) => ({
     repo.tiposLavado().then((catalogo) => {
       // Mantener la elección con los datos (precio) del catálogo nuevo.
       const valor = get().tipoPendiente ?? get().tipo?.valor;
-      const elegido = valor ? catalogo.opciones.find((o) => o.valor === valor) : undefined;
+      const lavados = get().estadoLavados;
+      const sirve = lavados.tipo !== 'disponibles' || lavados.valores.includes(valor ?? '');
+      const elegido = valor && sirve ? catalogo.opciones.find((o) => o.valor === valor) : undefined;
       set({
         opciones: catalogo.opciones,
         catalogoLocal: catalogo.local,
@@ -119,6 +154,64 @@ export const useReserva = create<Estado>()((set, get) => ({
     });
     const hoy = hoyIso();
     repo.diasCerrados(hoy, sumarDias(hoy, DIAS_MAXIMOS)).then((dias) => set({ diasCerrados: dias }));
+  },
+
+  cargarCoches: () => {
+    set({ estadoCoches: 'cargando' });
+    repo.marcasCoche().then((r) => {
+      if (!r.ok) {
+        set({ estadoCoches: 'error' });
+        return;
+      }
+      set({ marcas: r.valor, estadoCoches: 'lista' });
+      const pendiente = get().cochePendiente;
+      if (pendiente) get().ponerCoche(pendiente);
+    });
+  },
+
+  elegirMarca: (marca) => {
+    if (marca.nombre === get().marca?.nombre) return;
+    peticionLavados++;
+    set({ marca, modelo: null, cochePendiente: null, estadoLavados: { tipo: 'sinCoche' } });
+  },
+
+  elegirModelo: (modelo) => {
+    set({ modelo, cochePendiente: null });
+    get().cargarLavados();
+  },
+
+  ponerCoche: (texto) => {
+    if (get().estadoCoches !== 'lista') {
+      set({ cochePendiente: texto });
+      return;
+    }
+    const coche = buscarCoche(get().marcas, texto);
+    set({ marca: coche?.marca ?? null, modelo: coche?.modelo ?? null, cochePendiente: null });
+    get().cargarLavados();
+  },
+
+  /** Pide al servidor los lavados del modelo elegido y quita el lavado que ya no le sirva. */
+  cargarLavados: () => {
+    const esta = ++peticionLavados;
+    const modelo = get().modelo;
+    if (!modelo) {
+      set({ estadoLavados: { tipo: 'sinCoche' } });
+      return;
+    }
+    set({ estadoLavados: { tipo: 'cargando' } });
+    repo.lavadosDeModelo(modelo.ids).then((r) => {
+      if (esta !== peticionLavados) return;
+      if (!r.ok) {
+        set({ estadoLavados: { tipo: 'error' } });
+        return;
+      }
+      const { tipo, tipoPendiente } = get();
+      set({
+        estadoLavados: { tipo: 'disponibles', valores: r.valor },
+        tipo: tipo && r.valor.includes(tipo.valor) ? tipo : null,
+        tipoPendiente: tipoPendiente && r.valor.includes(tipoPendiente) ? tipoPendiente : null,
+      });
+    });
   },
 
   ponerConexion: (hay) => {
@@ -132,6 +225,8 @@ export const useReserva = create<Estado>()((set, get) => ({
     const { catalogoLocal, opciones, estadoHoras } = get();
     if (catalogoLocal || opciones.length === 0) get().cargarCatalogos();
     if (estadoHoras.tipo === 'error') get().cargarHoras();
+    if (get().estadoCoches === 'error') get().cargarCoches();
+    if (get().estadoLavados.tipo === 'error') get().cargarLavados();
     useCitas.getState().sincronizar();
   },
 
@@ -225,9 +320,9 @@ export const useReserva = create<Estado>()((set, get) => ({
         nombre: cita.nombreCliente,
         telefono: cita.telefono,
         email: cita.email,
-        modelo: cita.modeloCoche,
         sobrescribir: true,
       },
     });
+    get().ponerCoche(cita.modeloCoche);
   },
 }));
