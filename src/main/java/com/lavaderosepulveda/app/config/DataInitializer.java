@@ -377,7 +377,7 @@ public class DataInitializer implements CommandLineRunner {
         monovolumenes.put("Dacia", Arrays.asList("duster", "spring", "jogger"));
         monovolumenes.put("Mini", Arrays.asList("mini paceman", "mini aceman"));
         monovolumenes.put("Lexus", Arrays.asList("ux", "nx"));
-        monovolumenes.put("DS", Arrays.asList("ds 3 crossback", "ds 4 crossback", "ds 7 crossback"));
+        monovolumenes.put("DS", Arrays.asList("ds 3 crossback", "ds 4 crossback", "ds 7"));
         // ── Marcas chinas ──
         monovolumenes.put("MG", Arrays.asList("mg zs", "mg hs", "mg one", "ehs", "marvel r"));
         monovolumenes.put("BYD", Arrays.asList("yuan plus", "song plus", "tang", "atto 3"));
