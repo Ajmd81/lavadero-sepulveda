@@ -116,6 +116,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/enums/**").permitAll()  // Tipos de pago y lavado
                         .requestMatchers(HttpMethod.GET, "/api/citas/horarios-disponibles").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/citas").permitAll()    // Crear cita pública
+                        // Estado de una cita por su UUID público (app de clientes): sin datos personales
+                        .requestMatchers(HttpMethod.GET, "/api/citas/publico/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/chatbot/message").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/chatbot/modo").permitAll()   // Agente IA activo o no
 

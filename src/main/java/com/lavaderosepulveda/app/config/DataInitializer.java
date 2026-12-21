@@ -275,7 +275,7 @@ public class DataInitializer implements CommandLineRunner {
                         "serie 4 coupe", "serie 4 gran coupe", "serie 8 coupe",
                         "118", "120", "316", "318", "320", "325", "330", "520", "525", "530",
                         "i4", "i5", "i7", "m2", "m3", "m4", "m5", "m8", "z4"));
-        turismos.put("Mercedes", Arrays.asList("clase a", "clase b", "clase c", "clase e", "clase s",
+        turismos.put("Mercedes", Arrays.asList("clase a", "clase c", "clase e", "clase s",
                 "clase a sedan", "clase c coupe",
                 "cla", "cls", "a180", "a200", "c180", "c200", "c220", "e200", "e220", "e300",
                 "eqe", "eqs", "amg a45", "amg c63", "amg e63", "amg gt"));
@@ -305,7 +305,7 @@ public class DataInitializer implements CommandLineRunner {
         turismos.put("DS", Arrays.asList("ds 3", "ds 4", "ds 9"));
         // ── Marcas chinas ──
         turismos.put("MG", Arrays.asList("mg3", "mg4", "mg5", "mg7", "cyberster"));
-        turismos.put("BYD", Arrays.asList("seal", "dolphin", "han", "atto 3", "seagull", "sea lion 6"));
+        turismos.put("BYD", Arrays.asList("seal", "dolphin", "han", "seagull", "sea lion 6"));
         turismos.put("Xpeng", Arrays.asList("p5", "p7"));
         turismos.put("Nio", Arrays.asList("et5", "et7", "et9"));
         turismos.put("Lynk & Co", Arrays.asList("01", "02", "03", "05", "06", "09"));
@@ -316,7 +316,7 @@ public class DataInitializer implements CommandLineRunner {
         // ─────────────────────────────────────────────────────────
         Map<String, List<String>> rancheras = new LinkedHashMap<>();
         rancheras.put("Volkswagen",
-                Arrays.asList("golf variant", "golf sportsvan", "passat variant", "passat alltrack"));
+                Arrays.asList("golf variant", "passat variant", "passat alltrack"));
         rancheras.put("Seat", Arrays.asList("leon st", "leon x-perience"));
         rancheras.put("Ford", Arrays.asList("focus sw", "focus sportbreak"));
         rancheras.put("Opel", Arrays.asList("astra sports tourer", "astra caravan", "insignia sports tourer"));
@@ -341,18 +341,18 @@ public class DataInitializer implements CommandLineRunner {
         Map<String, List<String>> monovolumenes = new LinkedHashMap<>();
         monovolumenes.put("Volkswagen",
                 Arrays.asList("golf sportsvan", "touran", "sharan", "t-cross", "t-roc", "tiguan", "id.4"));
-        monovolumenes.put("Seat", Arrays.asList("altea xl", "alhambra", "arona", "ateca", "tarraco"));
+        monovolumenes.put("Seat", Arrays.asList("altea xl", "alhambra", "arona", "ateca"));
         monovolumenes.put("Cupra", Arrays.asList("cupra ateca", "cupra formentor", "cupra terramar"));
         monovolumenes.put("Ford", Arrays.asList("b-max", "c-max", "s-max", "galaxy", "kuga", "ecosport", "puma"));
         monovolumenes.put("Opel", Arrays.asList("zafira", "meriva", "mokka", "crossland", "grandland"));
         monovolumenes.put("Renault",
-                Arrays.asList("scenic", "grand scenic", "espace", "modus", "captur", "kadjar", "arkana", "koleos"));
-        monovolumenes.put("Peugeot", Arrays.asList("1007", "807", "5008", "c3 picasso", "c4 picasso",
+                Arrays.asList("scenic", "grand scenic", "espace", "modus", "captur", "kadjar", "arkana"));
+        monovolumenes.put("Peugeot", Arrays.asList("1007", "807", "c3 picasso", "c4 picasso",
                 "grand c4 picasso", "c8", "xsara picasso", "3008", "2008", "3008 hybrid", "e-3008"));
         monovolumenes.put("Citroën", Arrays.asList("c3 aircross", "c4 aircross", "c5 aircross"));
         monovolumenes.put("BMW",
-                Arrays.asList("serie 2 active tourer", "serie 2 gran tourer", "i3", "x1", "x2", "x3", "ix1", "ix3"));
-        monovolumenes.put("Mercedes", Arrays.asList("clase b", "clase r", "clase v", "viano", "vaneo", "gla", "glb",
+                Arrays.asList("serie 2 active tourer", "serie 2 gran tourer", "i3", "x1", "x2", "ix1", "ix3"));
+        monovolumenes.put("Mercedes", Arrays.asList("clase b", "clase r", "clase v", "vaneo", "gla", "glb",
                 "glc", "glc coupe", "eqa", "eqb", "eqc"));
         monovolumenes.put("Audi",
                 Arrays.asList("a2", "q2", "q3", "q5", "q3 sportback", "q4 e-tron", "q5 sportback", "sq2", "sq5"));
@@ -360,16 +360,16 @@ public class DataInitializer implements CommandLineRunner {
         monovolumenes.put("Toyota", Arrays.asList("verso", "previa", "yaris verso", "corolla verso", "avensis verso",
                 "proace verso", "iq", "c-hr", "rav4"));
         monovolumenes.put("Nissan", Arrays.asList("note", "cube", "tiida", "almera tino", "primera traveller", "serena",
-                "juke", "qashqai", "x-trail", "murano", "ariya"));
+                "juke", "qashqai", "murano", "ariya"));
         monovolumenes.put("Honda", Arrays.asList("fr-v", "stream", "odyssey", "shuttle", "cr-v", "hr-v"));
         monovolumenes.put("Hyundai",
                 Arrays.asList("matrix", "trajet", "h1", "ix20", "tucson", "kona", "nexo", "ioniq 5", "bayon"));
-        monovolumenes.put("Kia", Arrays.asList("carens", "carnival", "sedona", "venga", "soul", "sportage", "sorento",
+        monovolumenes.put("Kia", Arrays.asList("carens", "carnival", "sedona", "venga", "soul", "sportage",
                 "niro", "stonic", "xceed", "ev3", "seltos"));
-        monovolumenes.put("Mazda", Arrays.asList("premacy", "mpv", "biante", "cx-3", "cx-5", "cx-7", "cx-30", "cx-60"));
-        monovolumenes.put("Skoda", Arrays.asList("roomster", "yeti", "kamiq", "karoq", "kodiaq"));
+        monovolumenes.put("Mazda", Arrays.asList("premacy", "mpv", "biante", "cx-3", "cx-5", "cx-30", "cx-60"));
+        monovolumenes.put("Skoda", Arrays.asList("roomster", "yeti", "kamiq", "karoq"));
         monovolumenes.put("Fiat",
-                Arrays.asList("multipla", "ulysse", "idea", "doblo", "qubo", "500l", "phedra", "500x", "600"));
+                Arrays.asList("multipla", "ulysse", "idea", "qubo", "500l", "phedra", "500x", "600"));
         monovolumenes.put("Tesla", Arrays.asList("model y"));
         monovolumenes.put("Volvo", Arrays.asList("xc40", "xc60", "ec40"));
         monovolumenes.put("Jeep", Arrays.asList("renegade", "compass"));
@@ -386,7 +386,7 @@ public class DataInitializer implements CommandLineRunner {
         monovolumenes.put("Chery", Arrays.asList("tiggo 4", "tiggo 7", "tiggo 8"));
         monovolumenes.put("Geely", Arrays.asList("coolray", "okavango"));
         monovolumenes.put("Maxus", Arrays.asList("mifa 9", "euniq 5", "euniq 6"));
-        monovolumenes.put("Xpeng", Arrays.asList("g3", "g6", "g9"));
+        monovolumenes.put("Xpeng", Arrays.asList("g3", "g6"));
         monovolumenes.put("Nio", Arrays.asList("es6", "es8", "el6", "el8"));
         monovolumenes.put("Deepal", Arrays.asList("s07"));
         monovolumenes.put("Leapmotor", Arrays.asList("c10", "t03"));
@@ -400,20 +400,19 @@ public class DataInitializer implements CommandLineRunner {
         todoterrenos.put("Porsche", Arrays.asList("cayenne", "cayenne coupe", "macan"));
         todoterrenos.put("Seat", Arrays.asList("tarraco"));
         todoterrenos.put("Ford", Arrays.asList("edge", "explorer", "bronco"));
-        todoterrenos.put("Opel", Arrays.asList("antara", "grandland"));
+        todoterrenos.put("Opel", Arrays.asList("antara"));
         todoterrenos.put("Renault", Arrays.asList("koleos"));
         todoterrenos.put("Peugeot", Arrays.asList("4008", "5008"));
-        todoterrenos.put("Citroën", Arrays.asList("c5 aircross"));
         todoterrenos.put("BMW", Arrays.asList("x3", "x4", "x5", "x6", "x7", "ix", "xm"));
         todoterrenos.put("Mercedes", Arrays.asList("gle", "gls", "gle coupe", "g class", "eqe suv", "eqs suv"));
         todoterrenos.put("Audi", Arrays.asList("q7", "q8", "e-tron", "sq7", "sq8", "rsq8"));
-        todoterrenos.put("Toyota", Arrays.asList("rav4", "highlander", "land cruiser", "sequoia"));
+        todoterrenos.put("Toyota", Arrays.asList("highlander", "land cruiser", "sequoia"));
         todoterrenos.put("Nissan", Arrays.asList("x-trail", "pathfinder", "patrol"));
-        todoterrenos.put("Honda", Arrays.asList("cr-v", "crv", "hr-v", "hrv", "pilot"));
+        todoterrenos.put("Honda", Arrays.asList("pilot"));
         todoterrenos.put("Hyundai", Arrays.asList("santa fe", "ioniq 7"));
         todoterrenos.put("Kia", Arrays.asList("sorento", "ev9"));
-        todoterrenos.put("Mazda", Arrays.asList("cx-5", "cx-7", "cx-9", "cx-90"));
-        todoterrenos.put("Skoda", Arrays.asList("kodiaq", "karoq"));
+        todoterrenos.put("Mazda", Arrays.asList("cx-7", "cx-9", "cx-90"));
+        todoterrenos.put("Skoda", Arrays.asList("kodiaq"));
         todoterrenos.put("Land Rover", Arrays.asList("range rover", "discovery", "defender", "freelander",
                 "range rover sport", "range rover evoque", "range rover velar", "discovery sport"));
         todoterrenos.put("Jaguar", Arrays.asList("f-pace", "e-pace", "i-pace"));

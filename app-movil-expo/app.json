@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Lavadero Sepúlveda",
+    "slug": "lavadero-sepulveda",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "lavaderosepulveda",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "es.lavaderosepulveda.citas",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "es.lavaderosepulveda.citas",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F8F9FF",
+          "image": "./assets/images/logo_arranque.png",
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#111418",
+            "image": "./assets/images/logo_arranque.png"
+          }
+        }
+      ],
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

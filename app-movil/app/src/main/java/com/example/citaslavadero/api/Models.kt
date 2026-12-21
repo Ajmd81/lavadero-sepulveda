@@ -9,6 +9,10 @@ data class CitaRemota(
     @SerializedName("id")
     val id: Long? = null,
 
+    /** UUID público (solo en la respuesta): permite consultar el estado después. */
+    @SerializedName("publicId")
+    val publicId: String? = null,
+
     @SerializedName("fecha")
     val fecha: String,
 
@@ -32,4 +36,13 @@ data class CitaRemota(
 
     @SerializedName("estado")
     val estado: String = "PENDIENTE"
+)
+
+/** Respuesta de GET /api/citas/publico/{publicId}: estado y pago, sin datos personales. */
+data class EstadoCitaRemoto(
+    @SerializedName("estado")
+    val estado: String?,
+
+    @SerializedName("pagoAdelantado")
+    val pagoAdelantado: Boolean?
 )

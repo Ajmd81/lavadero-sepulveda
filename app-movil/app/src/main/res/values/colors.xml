@@ -1,6 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Paleta Material 3 a partir del azul de la marca (#0099FF, web de Lavadero Sepúlveda).
+         El azul de la web es demasiado claro para texto blanco, así que el primario usa el tono 40. -->
+    <color name="md_light_primary">#00629D</color>
+    <color name="md_light_onPrimary">#FFFFFF</color>
+    <color name="md_light_primaryContainer">#CFE5FF</color>
+    <color name="md_light_onPrimaryContainer">#001D34</color>
+    <color name="md_light_secondary">#51606F</color>
+    <color name="md_light_onSecondary">#FFFFFF</color>
+    <color name="md_light_secondaryContainer">#D5E4F7</color>
+    <color name="md_light_onSecondaryContainer">#0E1D2A</color>
+    <!-- Terciario ámbar: solo para lo que pide una acción del cliente (el Bizum pendiente). -->
+    <color name="md_light_tertiary">#7C5800</color>
+    <color name="md_light_onTertiary">#FFFFFF</color>
+    <color name="md_light_tertiaryContainer">#FFDEA6</color>
+    <color name="md_light_onTertiaryContainer">#271900</color>
+    <color name="md_light_error">#BA1A1A</color>
+    <color name="md_light_onError">#FFFFFF</color>
+    <color name="md_light_errorContainer">#FFDAD6</color>
+    <color name="md_light_onErrorContainer">#410002</color>
+    <color name="md_light_background">#F8F9FF</color>
+    <color name="md_light_onBackground">#191C20</color>
+    <color name="md_light_surface">#F8F9FF</color>
+    <color name="md_light_onSurface">#191C20</color>
+    <color name="md_light_surfaceVariant">#DEE3EB</color>
+    <color name="md_light_onSurfaceVariant">#42474E</color>
+    <color name="md_light_outline">#72777F</color>
+    <color name="md_light_outlineVariant">#C2C7CF</color>
+
+    <color name="md_dark_primary">#99CBFF</color>
+    <color name="md_dark_onPrimary">#003354</color>
+    <color name="md_dark_primaryContainer">#004A77</color>
+    <color name="md_dark_onPrimaryContainer">#CFE5FF</color>
+    <color name="md_dark_secondary">#B9C8DA</color>
+    <color name="md_dark_onSecondary">#233240</color>
+    <color name="md_dark_secondaryContainer">#3A4857</color>
+    <color name="md_dark_onSecondaryContainer">#D5E4F7</color>
+    <color name="md_dark_tertiary">#F5BD48</color>
+    <color name="md_dark_onTertiary">#412D00</color>
+    <color name="md_dark_tertiaryContainer">#5E4200</color>
+    <color name="md_dark_onTertiaryContainer">#FFDEA6</color>
+    <color name="md_dark_error">#FFB4AB</color>
+    <color name="md_dark_onError">#690005</color>
+    <color name="md_dark_errorContainer">#93000A</color>
+    <color name="md_dark_onErrorContainer">#FFDAD6</color>
+    <color name="md_dark_background">#111418</color>
+    <color name="md_dark_onBackground">#E1E2E8</color>
+    <color name="md_dark_surface">#111418</color>
+    <color name="md_dark_onSurface">#E1E2E8</color>
+    <color name="md_dark_surfaceVariant">#42474E</color>
+    <color name="md_dark_onSurfaceVariant">#C2C7CF</color>
+    <color name="md_dark_outline">#8C9199</color>
+    <color name="md_dark_outlineVariant">#42474E</color>
+
+    <!-- Contenedores de superficie con el neutro azulado de la marca
+         (sin ellos, Material 3 usa su gris violeta de base en tarjetas y hojas). -->
+    <color name="md_light_surfaceDim">#D8DAE0</color>
+    <color name="md_light_surfaceBright">#F8F9FF</color>
+    <color name="md_light_surfaceContainerLowest">#FFFFFF</color>
+    <color name="md_light_surfaceContainerLow">#F2F3FA</color>
+    <color name="md_light_surfaceContainer">#ECEEF4</color>
+    <color name="md_light_surfaceContainerHigh">#E6E8EE</color>
+    <color name="md_light_surfaceContainerHighest">#E1E2E8</color>
+    <color name="md_dark_surfaceDim">#111418</color>
+    <color name="md_dark_surfaceBright">#36393E</color>
+    <color name="md_dark_surfaceContainerLowest">#0B0E13</color>
+    <color name="md_dark_surfaceContainerLow">#191C20</color>
+    <color name="md_dark_surfaceContainer">#1D2024</color>
+    <color name="md_dark_surfaceContainerHigh">#272A2F</color>
+    <color name="md_dark_surfaceContainerHighest">#32353A</color>
+
     <color name="ic_car_wash_background">#FFFFFF</color>
 </resources>

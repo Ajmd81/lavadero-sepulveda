@@ -24,6 +24,7 @@ public class CitaMapper {
 
         CitaDTO dto = new CitaDTO();
         dto.setId(cita.getId());
+        dto.setPublicId(cita.getPublicId());
         dto.setNombre(cita.getNombre());
         dto.setEmail(cita.getEmail());
         dto.setTelefono(cita.getTelefono());

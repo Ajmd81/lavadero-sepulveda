@@ -15,6 +15,9 @@ import java.util.List;
 @Repository
 public interface CitaRepository extends JpaRepository<Cita, Long> {
 
+    /** Cita por su UUID público (consulta de estado desde la app de clientes). */
+    java.util.Optional<Cita> findByPublicId(String publicId);
+
     // ========================================
     // MÉTODOS BÁSICOS
     // ========================================
