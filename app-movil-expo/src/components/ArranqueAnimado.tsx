@@ -1,6 +1,6 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef } from 'react';
-import { Image, StyleSheet, useColorScheme, View } from 'react-native';
+import { Image, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -14,8 +14,11 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-/** Tamaño final del logotipo. */
-const LOGO = 200;
+/** Tamaño final del logotipo: 600 o, si no cabe (todos los móviles), casi todo el ancho de la pantalla. */
+const LOGO_MAXIMO = 600;
+const PARTE_PANTALLA = 0.92;
+/** Tamaño de logotipo para el que están medidas las pompas y el brillo; se escalan con el real. */
+const LOGO_BASE = 200;
 /** Ancho del logotipo en el arranque nativo (imageWidth en app.json): se empieza ahí para que no salte. */
 const LOGO_NATIVO = 120;
 /** Fondos del arranque nativo (app.json). */
@@ -43,6 +46,9 @@ const POMPAS = [
 export function ArranqueAnimado({ alTerminar }: { alTerminar: () => void }) {
   const fondo = useColorScheme() === 'dark' ? FONDO.oscuro : FONDO.claro;
   const reducido = useReducedMotion();
+  const { width, height } = useWindowDimensions();
+  const logo = Math.min(LOGO_MAXIMO, Math.min(width, height) * PARTE_PANTALLA);
+  const escala = logo / LOGO_BASE;
   const crece = useSharedValue(0);
   const brillo = useSharedValue(0);
   const pompas = useSharedValue(0);
@@ -80,12 +86,12 @@ export function ArranqueAnimado({ alTerminar }: { alTerminar: () => void }) {
   const estiloLogo = useAnimatedStyle(() => ({
     transform: [
       {
-        scale: interpolate(crece.get(), [0, 1], [LOGO_NATIVO / LOGO, 1]) + (reducido ? 0 : salida.get() * 0.06),
+        scale: reducido ? 1 : interpolate(crece.get(), [0, 1], [LOGO_NATIVO / logo, 1]) + salida.get() * 0.06,
       },
     ],
   }));
   const estiloBrillo = useAnimatedStyle(() => ({
-    transform: [{ translateX: interpolate(brillo.get(), [0, 1], [-LOGO, LOGO]) }, { rotate: '20deg' }],
+    transform: [{ translateX: interpolate(brillo.get(), [0, 1], [-logo, logo]) }, { rotate: '20deg' }],
   }));
 
   return (
@@ -93,48 +99,50 @@ export function ArranqueAnimado({ alTerminar }: { alTerminar: () => void }) {
       style={[StyleSheet.absoluteFill, styles.capa, { backgroundColor: fondo }, estiloCapa]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
-      {!reducido && POMPAS.map((p) => <Pompa key={p.x} {...p} avance={pompas} />)}
-      <Animated.View style={[styles.logo, estiloLogo]}>
+      {!reducido && POMPAS.map((p) => <Pompa key={p.x} {...p} escala={escala} avance={pompas} />)}
+      <Animated.View style={[styles.logo, { width: logo, height: logo, borderRadius: logo / 2 }, estiloLogo]}>
         <Image
           source={require('@/assets/images/logo_arranque.png')}
-          style={styles.imagen}
+          style={{ width: logo, height: logo }}
           fadeDuration={0}
           onLoad={empezar}
           accessibilityIgnoresInvertColors
         />
-        <Animated.View style={[styles.brillo, estiloBrillo]}>
-          <View style={[styles.franja, styles.franjaSuave]} />
-          <View style={styles.franja} />
-          <View style={[styles.franja, styles.franjaSuave]} />
+        <Animated.View
+          style={[styles.brillo, { top: -logo * 0.25, left: logo / 2 - 30 * escala, height: logo * 1.5 }, estiloBrillo]}>
+          <View style={[styles.franjaSuave, { width: 16 * escala }]} />
+          <View style={[styles.franja, { width: 28 * escala }]} />
+          <View style={[styles.franjaSuave, { width: 16 * escala }]} />
         </Animated.View>
       </Animated.View>
     </Animated.View>
   );
 }
 
-type PropsPompa = (typeof POMPAS)[number] & { avance: SharedValue<number> };
+type PropsPompa = (typeof POMPAS)[number] & { escala: number; avance: SharedValue<number> };
 
-function Pompa({ x, tam, sube, retraso, avance }: PropsPompa) {
+function Pompa({ x, tam, sube, retraso, escala, avance }: PropsPompa) {
+  const lado = tam * escala;
+  const abajo = (LOGO_BASE / 2 + 10) * escala;
   const estilo = useAnimatedStyle(() => {
     const t = interpolate(avance.get(), [retraso, retraso + 0.7], [0, 1], 'clamp');
     return {
       opacity: interpolate(t, [0, 0.2, 0.7, 1], [0, 0.9, 0.7, 0]),
       transform: [
-        { translateX: x + Math.sin(t * Math.PI * 2) * 6 },
-        { translateY: interpolate(t, [0, 1], [LOGO / 2 + 10, LOGO / 2 + 10 - sube]) },
+        { translateX: x * escala + Math.sin(t * Math.PI * 2) * 6 },
+        { translateY: interpolate(t, [0, 1], [abajo, abajo - sube * escala]) },
         { scale: interpolate(t, [0, 1], [0.7, 1.1]) },
       ],
     };
   });
-  return <Animated.View style={[styles.pompa, { width: tam, height: tam, borderRadius: tam / 2 }, estilo]} />;
+  return <Animated.View style={[styles.pompa, { width: lado, height: lado, borderRadius: lado / 2 }, estilo]} />;
 }
 
 const styles = StyleSheet.create({
   capa: { alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  logo: { width: LOGO, height: LOGO, borderRadius: LOGO / 2, overflow: 'hidden' },
-  imagen: { width: LOGO, height: LOGO },
-  brillo: { position: 'absolute', top: -LOGO * 0.25, left: LOGO / 2 - 30, height: LOGO * 1.5, flexDirection: 'row' },
-  franja: { width: 28, backgroundColor: '#FFFFFF99' },
-  franjaSuave: { width: 16, backgroundColor: '#FFFFFF4D' },
+  logo: { overflow: 'hidden' },
+  brillo: { position: 'absolute', flexDirection: 'row' },
+  franja: { backgroundColor: '#FFFFFF99' },
+  franjaSuave: { backgroundColor: '#FFFFFF4D' },
   pompa: { position: 'absolute', borderWidth: 1.5, borderColor: '#0099FF', backgroundColor: '#0099FF26' },
 });
