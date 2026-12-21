@@ -285,13 +285,13 @@ public class DataInitializer implements CommandLineRunner {
                 "s3", "s4", "s5", "s7", "s8"));
         turismos.put("Alfa Romeo", Arrays.asList("giulia", "147", "156", "159", "mito", "giulietta"));
         turismos.put("Toyota", Arrays.asList("yaris", "corolla", "auris", "avensis", "camry", "prius", "bz4x", "gr86",
-                "gr supra", "c-hr hybrid"));
+                "gr supra"));
         turismos.put("Nissan", Arrays.asList("micra", "almera", "primera", "maxima", "sentra", "leaf"));
         turismos.put("Honda", Arrays.asList("civic", "accord", "jazz", "insight", "e"));
         turismos.put("Hyundai",
                 Arrays.asList("i10", "i20", "i30", "i40", "elantra", "sonata", "ioniq", "accent", "ioniq 6", "i20n"));
         turismos.put("Kia", Arrays.asList("rio", "ceed", "cerato", "optima", "ev6", "stinger"));
-        turismos.put("Mazda", Arrays.asList("mazda 2", "mazda 3", "mazda 6", "mx5", "mx-5"));
+        turismos.put("Mazda", Arrays.asList("mazda 2", "mazda 3", "mazda 6", "mx-5"));
         turismos.put("Skoda", Arrays.asList("fabia", "octavia", "superb", "rapid", "enyaq"));
         turismos.put("Fiat", Arrays.asList("punto", "bravo", "tipo", "linea", "500", "500e"));
         turismos.put("Tesla", Arrays.asList("model 3", "model s"));
@@ -347,9 +347,9 @@ public class DataInitializer implements CommandLineRunner {
         monovolumenes.put("Opel", Arrays.asList("zafira", "meriva", "mokka", "crossland", "grandland"));
         monovolumenes.put("Renault",
                 Arrays.asList("scenic", "grand scenic", "espace", "modus", "captur", "kadjar", "arkana"));
-        monovolumenes.put("Peugeot", Arrays.asList("1007", "807", "c3 picasso", "c4 picasso",
-                "grand c4 picasso", "c8", "xsara picasso", "3008", "2008", "3008 hybrid", "e-3008"));
-        monovolumenes.put("Citroën", Arrays.asList("c3 aircross", "c4 aircross", "c5 aircross"));
+        monovolumenes.put("Peugeot", Arrays.asList("1007", "807", "c8", "3008", "2008", "e-3008"));
+        monovolumenes.put("Citroën", Arrays.asList("c3 aircross", "c4 aircross", "c5 aircross",
+                "c3 picasso", "c4 picasso", "grand c4 picasso", "xsara picasso"));
         monovolumenes.put("BMW",
                 Arrays.asList("serie 2 active tourer", "serie 2 gran tourer", "i3", "x1", "x2", "ix1", "ix3"));
         monovolumenes.put("Mercedes", Arrays.asList("clase b", "clase r", "clase v", "vaneo", "gla", "glb",
