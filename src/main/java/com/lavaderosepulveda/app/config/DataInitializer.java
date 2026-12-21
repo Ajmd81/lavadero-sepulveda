@@ -339,6 +339,8 @@ public class DataInitializer implements CommandLineRunner {
         // MONOVOLÚMENES Y SUV COMPACTOS
         // ─────────────────────────────────────────────────────────
         Map<String, List<String>> monovolumenes = new LinkedHashMap<>();
+        monovolumenes.put("Lancia", Arrays.asList("phedra"));
+        monovolumenes.put("Land Rover", Arrays.asList("range rover evoque", "discovery sport"));
         monovolumenes.put("Volkswagen",
                 Arrays.asList("golf sportsvan", "touran", "sharan", "t-cross", "t-roc", "tiguan", "id.4"));
         monovolumenes.put("Seat", Arrays.asList("altea xl", "alhambra", "arona", "ateca"));
@@ -369,7 +371,7 @@ public class DataInitializer implements CommandLineRunner {
         monovolumenes.put("Mazda", Arrays.asList("premacy", "mpv", "biante", "cx-3", "cx-5", "cx-30", "cx-60"));
         monovolumenes.put("Skoda", Arrays.asList("roomster", "yeti", "kamiq", "karoq"));
         monovolumenes.put("Fiat",
-                Arrays.asList("multipla", "ulysse", "idea", "qubo", "500l", "phedra", "500x", "600"));
+                Arrays.asList("multipla", "ulysse", "idea", "qubo", "500l", "500x", "600"));
         monovolumenes.put("Tesla", Arrays.asList("model y"));
         monovolumenes.put("Volvo", Arrays.asList("xc40", "xc60", "ec40"));
         monovolumenes.put("Jeep", Arrays.asList("renegade", "compass"));
@@ -414,7 +416,7 @@ public class DataInitializer implements CommandLineRunner {
         todoterrenos.put("Mazda", Arrays.asList("cx-7", "cx-9", "cx-90"));
         todoterrenos.put("Skoda", Arrays.asList("kodiaq"));
         todoterrenos.put("Land Rover", Arrays.asList("range rover", "discovery", "defender", "freelander",
-                "range rover sport", "range rover evoque", "range rover velar", "discovery sport"));
+                "range rover sport", "range rover velar"));
         todoterrenos.put("Jaguar", Arrays.asList("f-pace", "e-pace", "i-pace"));
         todoterrenos.put("Volvo", Arrays.asList("xc90", "ex90"));
         todoterrenos.put("Tesla", Arrays.asList("model x"));
@@ -448,13 +450,14 @@ public class DataInitializer implements CommandLineRunner {
         // FURGONETAS GRANDES
         // ─────────────────────────────────────────────────────────
         Map<String, List<String>> furgonetasGrandes = new LinkedHashMap<>();
-        furgonetasGrandes.put("Volkswagen", Arrays.asList("crafter", "lt", "transporter"));
-        furgonetasGrandes.put("Mercedes", Arrays.asList("sprinter", "vito", "viano", "marco polo", "california"));
+        furgonetasGrandes.put("Citroën", Arrays.asList("jumper"));
+        furgonetasGrandes.put("Volkswagen", Arrays.asList("crafter", "lt", "transporter", "california"));
+        furgonetasGrandes.put("Mercedes", Arrays.asList("sprinter", "vito", "viano", "marco polo"));
         furgonetasGrandes.put("Ford", Arrays.asList("transit", "transit custom"));
         furgonetasGrandes.put("Opel", Arrays.asList("movano", "vivaro"));
         furgonetasGrandes.put("Renault", Arrays.asList("master", "trafic"));
         furgonetasGrandes.put("Fiat", Arrays.asList("ducato", "scudo"));
-        furgonetasGrandes.put("Peugeot", Arrays.asList("expert", "boxer", "jumper"));
+        furgonetasGrandes.put("Peugeot", Arrays.asList("expert", "boxer"));
         furgonetasGrandes.put("Nissan", Arrays.asList("primastar", "nv400"));
         furgonetasGrandes.put("Iveco", Arrays.asList("daily"));
         furgonetasGrandes.put("Toyota", Arrays.asList("proace", "hiace"));
