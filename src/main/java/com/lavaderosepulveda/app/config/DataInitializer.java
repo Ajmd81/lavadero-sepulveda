@@ -340,6 +340,7 @@ public class DataInitializer implements CommandLineRunner {
         // ─────────────────────────────────────────────────────────
         Map<String, List<String>> monovolumenes = new LinkedHashMap<>();
         monovolumenes.put("Lancia", Arrays.asList("phedra"));
+        monovolumenes.put("Land Rover", Arrays.asList("range rover evoque", "discovery sport"));
         monovolumenes.put("Volkswagen",
                 Arrays.asList("golf sportsvan", "touran", "sharan", "t-cross", "t-roc", "tiguan", "id.4"));
         monovolumenes.put("Seat", Arrays.asList("altea xl", "alhambra", "arona", "ateca"));
@@ -415,7 +416,7 @@ public class DataInitializer implements CommandLineRunner {
         todoterrenos.put("Mazda", Arrays.asList("cx-7", "cx-9", "cx-90"));
         todoterrenos.put("Skoda", Arrays.asList("kodiaq"));
         todoterrenos.put("Land Rover", Arrays.asList("range rover", "discovery", "defender", "freelander",
-                "range rover sport", "range rover evoque", "range rover velar", "discovery sport"));
+                "range rover sport", "range rover velar"));
         todoterrenos.put("Jaguar", Arrays.asList("f-pace", "e-pace", "i-pace"));
         todoterrenos.put("Volvo", Arrays.asList("xc90", "ex90"));
         todoterrenos.put("Tesla", Arrays.asList("model x"));
