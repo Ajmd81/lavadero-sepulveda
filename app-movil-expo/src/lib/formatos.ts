@@ -14,12 +14,16 @@ const MESES = [
 ];
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
-/** Hora de cierre (sin incluir) por día: entre semana 15:00, sábado 13:00, domingo cerrado. */
-export const HORA_CIERRE_ENTRE_SEMANA = 15;
-export const HORA_CIERRE_SABADO = 13;
-
 export const DOMINGO = 0;
 export const SABADO = 6;
+
+/**
+ * Hora de cierre de cada día, en minutos desde medianoche (índice: 0 = domingo).
+ * Lunes a miércoles, de 8:00 a 14:00 y de 17:00 a 20:00; jueves y viernes, de 8:00 a 14:00;
+ * sábados, de 9:00 a 13:30; domingos, cerrado. Las horas libres de cada día las da el servidor:
+ * esto solo decide desde qué día se puede elegir en el calendario.
+ */
+export const CIERRE_POR_DIA: readonly number[] = [0, 20 * 60, 20 * 60, 20 * 60, 14 * 60, 14 * 60, 13 * 60 + 30];
 
 const dosCifras = (n: number) => String(n).padStart(2, '0');
 
@@ -122,10 +126,8 @@ export function normalizarTelefono(texto: string): string {
  */
 export function primerDiaReservable(ahora: Date = new Date()): string {
   let dia = aIso(ahora);
-  const semana = ahora.getDay();
-  const cierreHoy =
-    semana === SABADO ? HORA_CIERRE_SABADO : semana === DOMINGO ? 0 : HORA_CIERRE_ENTRE_SEMANA;
-  if (ahora.getHours() >= cierreHoy) dia = sumarDias(dia, 1);
+  // Ya cerrado hoy: el primer día es mañana.
+  if (ahora.getHours() * 60 + ahora.getMinutes() >= CIERRE_POR_DIA[ahora.getDay()]) dia = sumarDias(dia, 1);
   while (diaSemana(dia) === DOMINGO) dia = sumarDias(dia, 1);
   return dia;
 }

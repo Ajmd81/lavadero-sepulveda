@@ -22,7 +22,8 @@ export const T = {
   tituloMisCitas: 'Mis citas',
 
   // Formulario de reserva (orden: día y hora, coche, datos)
-  horarioApertura: 'Lunes a viernes, de 8:00 a 15:00\nSábados, de 9:00 a 13:00 · Domingos, cerrado',
+  horarioApertura:
+    'Lunes a miércoles, de 8:00 a 14:00 y de 17:00 a 20:00\nJueves y viernes, de 8:00 a 14:00\nSábados, de 9:00 a 13:30 · Domingos, cerrado',
   seccionDiaHora: 'Día y hora',
   seccionTuCoche: 'Tu coche',
   seccionTusDatos: 'Tus datos',
@@ -51,7 +52,7 @@ export const T = {
   ayudaHoraDisponibles: (n: number) => (n === 1 ? 'Queda 1 hora libre este día' : `${n} horas libres este día`),
   horasManana: 'Por la mañana',
   horasMediodia: 'A mediodía',
-  /** Solo si el servidor ofrece horas de tarde (en app-movil no existía: allí caían en «A mediodía»). */
+  /** Lunes a miércoles (en app-movil no existía: esas horas caían en «A mediodía»). */
   horasTarde: 'Por la tarde',
   errorHoraSinHuecos: 'No quedan horas libres ese día. Prueba con otro.',
   errorHoraNoCargada: 'No se pudieron cargar las horas libres.',

@@ -41,25 +41,28 @@ describe('esDiaValido', () => {
   });
 });
 
-describe('primerDiaReservable', () => {
-  test('entre semana antes del cierre: hoy', () => {
-    expect(primerDiaReservable(local(2026, 12, 21, 14, 59))).toBe('2026-12-21');
+describe('primerDiaReservable (cierre: L-X 20:00, J-V 14:00, S 13:30)', () => {
+  test('lunes a miércoles se puede reservar hoy hasta las 20:00 (por la tarde también)', () => {
+    expect(primerDiaReservable(local(2026, 12, 21, 15, 0))).toBe('2026-12-21');
+    expect(primerDiaReservable(local(2026, 12, 23, 19, 59))).toBe('2026-12-23');
   });
 
-  test('entre semana a partir de las 15:00: mañana', () => {
-    expect(primerDiaReservable(local(2026, 12, 21, 15, 0))).toBe('2026-12-22');
+  test('lunes a partir de las 20:00: mañana', () => {
+    expect(primerDiaReservable(local(2026, 12, 21, 20, 0))).toBe('2026-12-22');
   });
 
-  test('sábado a partir de las 13:00: el lunes (se salta el domingo)', () => {
-    expect(primerDiaReservable(local(2026, 12, 26, 12, 59))).toBe('2026-12-26');
-    expect(primerDiaReservable(local(2026, 12, 26, 13, 0))).toBe('2026-12-28');
+  test('jueves y viernes cierran a las 14:00', () => {
+    expect(primerDiaReservable(local(2026, 12, 24, 13, 59))).toBe('2026-12-24');
+    expect(primerDiaReservable(local(2026, 12, 24, 14, 0))).toBe('2026-12-25');
+    expect(primerDiaReservable(local(2026, 12, 25, 16, 0))).toBe('2026-12-26');
+  });
+
+  test('sábado a partir de las 13:30: el lunes (se salta el domingo)', () => {
+    expect(primerDiaReservable(local(2026, 12, 26, 13, 29))).toBe('2026-12-26');
+    expect(primerDiaReservable(local(2026, 12, 26, 13, 30))).toBe('2026-12-28');
   });
 
   test('domingo a cualquier hora: el lunes', () => {
     expect(primerDiaReservable(local(2026, 12, 27, 8, 0))).toBe('2026-12-28');
-  });
-
-  test('viernes por la tarde: el sábado', () => {
-    expect(primerDiaReservable(local(2026, 12, 25, 16, 0))).toBe('2026-12-26');
   });
 });
