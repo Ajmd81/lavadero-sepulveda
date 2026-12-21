@@ -1,23 +1,23 @@
 -- ============================================================================
--- Deja un solo tamaño para los 23 modelos que tenían dos (PostgreSQL)
+-- Deja un solo tamaño para los 23 modelos que tenían dos (MySQL 8 o posterior)
 --
 -- ORDEN: 1) desplegar la versión con DataInitializer.java corregido
---        2) ejecutar este script
--- Si se ejecuta antes, el servidor antiguo vuelve a añadir los repetidos
--- la próxima vez que arranque.
+--        2) hacer una copia de seguridad
+--        3) ejecutar este script
 --
 -- MODO PRUEBA: termina en ROLLBACK, así que no cambia nada; solo enseña lo que
 -- borraría. Para aplicarlo de verdad, cambia el ROLLBACK final por COMMIT.
 --
--- Uso:  psql "<conexión>" -v ON_ERROR_STOP=1 -f sql/unificar_tamano_modelos.sql
+-- Uso:  mysql <conexión> --table --default-character-set=utf8mb4 < sql/unificar_tamano_modelos.sql
 -- ============================================================================
-SET client_encoding = 'UTF8';
-
-BEGIN;
+SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
 -- Tamaño que se queda cada modelo. "clave" es el nombre sin espacios ni guiones,
 -- para cubrir también variantes como "crv", "c5-aircross" o "clase-b".
-CREATE TEMP TABLE tamano_elegido (marca text, clave text, categoria text) ON COMMIT DROP;
+-- (Las tablas temporales solo existen en esta conexión.)
+CREATE TEMPORARY TABLE tamano_elegido (
+    marca varchar(50), clave varchar(50), categoria varchar(50)
+) DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 INSERT INTO tamano_elegido VALUES
     ('BMW',        'x3',            'todoterreno'),
     ('Citroën',    'c5aircross',    'monovolumen'),
@@ -43,39 +43,46 @@ INSERT INTO tamano_elegido VALUES
     ('Mercedes',   'viano',         'furgoneta_grande'),
     ('Volkswagen', 'golfsportsvan', 'monovolumen');
 
+START TRANSACTION;
+
 -- Filas de esos modelos, marcando cuáles se borran
-CREATE TEMP TABLE filas_modelos ON COMMIT DROP AS
+CREATE TEMPORARY TABLE filas_modelos AS
 SELECT vm.id, vm.brand, vm.name, vc.name AS categoria_actual,
-       t.clave, t.categoria AS categoria_elegida,
-       vc.name <> t.categoria AS borrar
+       t.marca, t.clave, t.categoria AS categoria_elegida,
+       CONVERT(vc.name USING utf8mb4) COLLATE utf8mb4_0900_ai_ci <> t.categoria AS borrar
 FROM vehicle_models vm
 JOIN vehicle_categories vc ON vc.id = vm.category_id
 JOIN tamano_elegido t
-  ON lower(vm.brand) = lower(t.marca)
- AND regexp_replace(lower(vm.name), '[^a-z0-9]', '', 'g') = t.clave;
+  ON CONVERT(vm.brand USING utf8mb4) COLLATE utf8mb4_0900_ai_ci = t.marca
+ AND REGEXP_REPLACE(LOWER(CONVERT(vm.name USING utf8mb4)), '[^a-z0-9]', '') COLLATE utf8mb4_0900_ai_ci = t.clave;
 
--- Seguridad: si algún modelo no tiene ya una fila con el tamaño elegido, se para
--- todo, porque al borrar las demás desaparecería del catálogo.
-DO $$
-DECLARE faltan text;
-BEGIN
-    SELECT string_agg(t.marca || ' ' || t.clave, ', ') INTO faltan
-    FROM tamano_elegido t
-    WHERE NOT EXISTS (SELECT 1 FROM filas_modelos f
-                      WHERE lower(f.brand) = lower(t.marca)
-                        AND f.clave = t.clave AND NOT f.borrar);
-    IF faltan IS NOT NULL THEN
-        RAISE EXCEPTION 'Sin fila con el tamaño elegido: %. No se ha borrado nada.', faltan;
-    END IF;
-END $$;
+-- Seguridad: si algún modelo no tiene ya una fila con el tamaño elegido, no se
+-- borra nada, porque desaparecería del catálogo. Tampoco si la tabla no es
+-- InnoDB, porque entonces el ROLLBACK no podría deshacer el borrado.
+SELECT COUNT(*), GROUP_CONCAT(t.marca, ' ', t.clave SEPARATOR ', ') INTO @faltan, @cuales
+FROM tamano_elegido t
+LEFT JOIN filas_modelos f ON f.marca = t.marca AND f.clave = t.clave AND f.borrar = 0
+WHERE f.id IS NULL;
+
+SELECT COUNT(*) INTO @innodb FROM information_schema.tables
+WHERE table_schema = DATABASE() AND table_name = 'vehicle_models' AND engine = 'InnoDB';
+
+SELECT CASE
+         WHEN @innodb = 0 THEN 'PARADO: la tabla no es InnoDB. No se borra nada.'
+         WHEN @faltan > 0 THEN CONCAT('PARADO: sin fila con el tamaño elegido: ', @cuales, '. No se borra nada.')
+         ELSE 'Correcto'
+       END AS comprobacion;
 
 -- Filas que se van a borrar (el 21/12/2026 eran 28). Guarda esta salida:
 -- con ella se puede rehacer cualquier fila.
 SELECT id, brand AS marca, name AS modelo,
        categoria_actual AS se_borra, categoria_elegida AS se_queda
-FROM filas_modelos WHERE borrar ORDER BY brand, name, id;
+FROM filas_modelos WHERE borrar = 1 ORDER BY brand, name, id;
 
-DELETE FROM vehicle_models WHERE id IN (SELECT id FROM filas_modelos WHERE borrar);
+DELETE FROM vehicle_models
+WHERE @faltan = 0 AND @innodb = 1
+  AND id IN (SELECT id FROM filas_modelos WHERE borrar = 1);
+SELECT ROW_COUNT() AS filas_borradas;
 
 -- Resultado: lo que queda de los 23 modelos
 SELECT vm.id, vm.brand AS marca, vm.name AS modelo, vc.name AS tamano
