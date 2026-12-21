@@ -4,6 +4,7 @@ package com.lavaderosepulveda.app.service.cita;
 import com.lavaderosepulveda.app.service.notification.EmailService;
 
 import com.lavaderosepulveda.app.dto.cliente.ClienteEstadisticaDTO;
+import com.lavaderosepulveda.app.exception.HorarioOcupadoException;
 
 import com.lavaderosepulveda.app.model.cita.Cita;
 import com.lavaderosepulveda.app.model.enums.EstadoCita;
@@ -245,6 +246,7 @@ public class CitaService {
         return citaRepository.findById(id)
                 .map(cita -> {
                     EstadoCita estadoAnterior = cita.getEstado();
+                    validarReactivacion(cita, nuevoEstado);
                     cita.setEstado(nuevoEstado);
                     LocalTime ahora = ahora();
                     switch (nuevoEstado) {
@@ -262,6 +264,25 @@ public class CitaService {
                     return citaRepository.save(cita);
                 })
                 .orElseThrow(() -> new RuntimeException("Cita no encontrada con ID: " + id));
+    }
+
+    /**
+     * Una cita cancelada deja libre su hora; si se reactiva, puede que otro cliente ya la haya cogido.
+     * Las de días pasados no se comprueban: ahí ya no se reserva nada.
+     */
+    private void validarReactivacion(Cita cita, EstadoCita nuevoEstado) {
+        if (cita.getEstado() != EstadoCita.CANCELADA || nuevoEstado == EstadoCita.CANCELADA) return;
+        if (cita.getFecha() == null || cita.getHora() == null || cita.getFecha().isBefore(hoy())) return;
+        // Una hora fuera del horario la puso el lavadero a propósito: no compite con las reservas
+        if (!horarioService.generarHorariosPorDia(cita.getFecha()).contains(cita.getHora())) return;
+
+        int duracion = cita.getDuracionEstimada() != null ? cita.getDuracionEstimada() : 60;
+        if (!horarioService.esHorarioDisponibleParaDuracion(cita.getFecha(), cita.getHora(), duracion)) {
+            throw new HorarioOcupadoException(String.format(
+                    "No se puede reactivar la cita: el %s a las %s ya hay otra cita.",
+                    DateTimeFormatUtils.formatearFechaCorta(cita.getFecha()),
+                    DateTimeFormatUtils.formatearHoraCorta(cita.getHora())));
+        }
     }
 
     @Transactional
@@ -475,16 +496,8 @@ public class CitaService {
             if (!hora.equals(LocalTime.of(8, 0)))
                 throw new RuntimeException("Las citas de Limpieza de Tapicería solo se pueden reservar a las 08:00 (duración de 2 horas).");
             
-            // Validar que NO hay otra cita de tapicería en los 2 slots de 08:00, 09:00
-            List<Cita> citasEnBloque = citaRepository.findByFecha(fecha).stream()
-                    .filter(c -> c.getEstado() != EstadoCita.CANCELADA)
-                    .filter(c -> (c.getTipoLavado() == TipoLavado.TAPICERIA_SIN_DESMONTAR 
-                            || c.getTipoLavado() == TipoLavado.TAPICERIA_DESMONTANDO)
-                            && (c.getHora().equals(LocalTime.of(8, 0)) 
-                                || c.getHora().equals(LocalTime.of(9, 0))))
-                    .collect(Collectors.toList());
-            
-            if (!citasEnBloque.isEmpty()) {
+            // Ocupa las 08:00 y las 09:00: las dos tienen que estar libres de cualquier cita, no solo de tapicería
+            if (!horarioService.esHorarioDisponibleParaDuracion(fecha, LocalTime.of(8, 0), 120)) {
                 throw new RuntimeException("No hay disponibilidad para Limpieza de Tapicería. El bloque de 08:00-10:00 ya está ocupado.");
             }
             return; // validación completa para tapicería

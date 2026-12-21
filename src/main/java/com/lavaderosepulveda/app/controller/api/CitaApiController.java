@@ -1,6 +1,7 @@
 package com.lavaderosepulveda.app.controller.api;
 
 import com.lavaderosepulveda.app.dto.cita.CitaDTO;
+import com.lavaderosepulveda.app.exception.HorarioOcupadoException;
 
 import com.lavaderosepulveda.app.mapper.cita.CitaMapper;
 
@@ -583,6 +584,8 @@ public class CitaApiController {
             return ResponseEntity.ok(citaMapper.toDTO(cita));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().build();
+        } catch (HorarioOcupadoException e) {
+            throw e;
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
@@ -602,24 +605,28 @@ public class CitaApiController {
     @PostMapping("/citas/{id}/confirmar")
     public ResponseEntity<CitaDTO> confirmarCita(@PathVariable Long id) {
         try { return ResponseEntity.ok(citaMapper.toDTO(citaService.confirmarCita(id))); }
+        catch (HorarioOcupadoException e) { throw e; }
         catch (RuntimeException e) { return ResponseEntity.notFound().build(); }
     }
 
     @PostMapping("/citas/{id}/iniciar")
     public ResponseEntity<CitaDTO> iniciarServicio(@PathVariable Long id) {
         try { return ResponseEntity.ok(citaMapper.toDTO(citaService.iniciarServicio(id))); }
+        catch (HorarioOcupadoException e) { throw e; }
         catch (RuntimeException e) { return ResponseEntity.notFound().build(); }
     }
 
     @PostMapping("/citas/{id}/completar")
     public ResponseEntity<CitaDTO> completarCita(@PathVariable Long id) {
         try { return ResponseEntity.ok(citaMapper.toDTO(citaService.completarCita(id))); }
+        catch (HorarioOcupadoException e) { throw e; }
         catch (RuntimeException e) { return ResponseEntity.notFound().build(); }
     }
 
     @PostMapping("/citas/{id}/no-presentado")
     public ResponseEntity<CitaDTO> marcarNoPresentado(@PathVariable Long id) {
         try { return ResponseEntity.ok(citaMapper.toDTO(citaService.marcarNoPresentado(id))); }
+        catch (HorarioOcupadoException e) { throw e; }
         catch (RuntimeException e) { return ResponseEntity.notFound().build(); }
     }
 
