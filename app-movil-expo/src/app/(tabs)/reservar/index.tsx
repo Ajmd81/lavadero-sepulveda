@@ -320,6 +320,15 @@ export default function Reservar() {
         </Pressable>
 
         <Boton texto={enviando ? T.botonReservando : T.botonReservar} disabled={enviando} onPress={enviar} />
+
+        <Pressable
+          onPress={() => router.push('/informacion')}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.infoLegal, pressed && { opacity: 0.6 }]}>
+          <Texto rol="bodySmall" color="onSurfaceVariant" style={styles.enlace}>
+            {T.enlaceInfoLegal}
+          </Texto>
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -338,4 +347,5 @@ const styles = StyleSheet.create({
   seccion: { marginTop: espacio.xxl },
   privacidad: { minHeight: TOQUE_MINIMO, justifyContent: 'center', marginVertical: espacio.s },
   enlace: { textDecorationLine: 'underline' },
+  infoLegal: { minHeight: TOQUE_MINIMO, alignItems: 'center', justifyContent: 'center', marginTop: espacio.l },
 });

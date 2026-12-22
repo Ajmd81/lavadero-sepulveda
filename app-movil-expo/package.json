@@ -47,7 +47,8 @@
     "ios": "expo start --ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "licencias": "node scripts/generar-licencias.mjs"
   },
   "private": true,
   "jest": {
