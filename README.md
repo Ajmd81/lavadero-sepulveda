@@ -67,13 +67,14 @@ El formulario de reservas incluye un sistema inteligente de clasificación:
 ### Instalación:
 
 ·Aplicación Móvil:
-    
-       Seguir instrucciones del manual de instalacion.
 
-      
+      Descargar el APK del apartado 4. Para desarrollarla, ver app-movil-expo/README.md.
+
 ·Aplicación de Escritorio:
-    
-      Seguir instrucciones del manual de instalacion.
+
+      Ver lavadero-sepulveda-crm/README.md.
+
+Los manuales de instalación, de uso y técnico se están rehaciendo.
   
 ---
 
@@ -87,7 +88,6 @@ El formulario de reservas incluye un sistema inteligente de clasificación:
 
 **Antonio Jesús Martínez Díaz**  
 **Rocío Zuara Jiménez**  
-**Lorena Barea Rot**  
 📚 *2º DAM — I.E.S. Gran Capitán*  
 📆 *Curso 2025/2026*
 
