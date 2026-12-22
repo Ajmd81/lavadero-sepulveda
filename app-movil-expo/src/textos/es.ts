@@ -7,6 +7,7 @@ export const NEGOCIO = {
   telefono: '658527186',
   telefonoVisible: '658 527 186',
   urlPrivacidad: 'https://www.lavaderosepulveda.es/privacidad',
+  urlAvisoLegal: 'https://www.lavaderosepulveda.es/aviso-legal',
   urlMapa: 'https://www.google.com/maps/search/?api=1&query=Lavadero+Sep%C3%BAlveda+C%C3%B3rdoba',
   direccionCalle: 'C/ Ingeniero Ruiz de Azua s/n, Local 8',
   direccionReferencia: 'Esquina con C/ Sor Ángela de la Cruz · 14006 Córdoba',
@@ -169,4 +170,21 @@ export const T = {
   botonDeshacer: 'Deshacer',
   accionVerDetalle: 'ver detalles',
 
+  // Información legal
+  enlaceInfoLegal: 'Aviso legal, privacidad y licencias',
+  tituloInfoLegal: 'Información legal',
+  infoSinRastreo:
+    'Esta app no usa cookies, publicidad ni analítica. Tus citas se guardan en este móvil y se borran al desinstalarla.',
+  infoAvisoLegal: 'Aviso legal',
+  infoAvisoLegalAyuda: 'Quién es el titular del lavadero y cómo contactar',
+  infoPrivacidad: 'Política de privacidad',
+  infoPrivacidadAyuda: 'Qué datos usamos, para qué y tus derechos',
+  infoLicencias: 'Licencias de código abierto',
+  infoLicenciasAyuda: 'Bibliotecas de terceros que usa la app',
+  infoVersion: (version: string) => `Versión ${version}`,
+  accionAbrirWeb: 'se abre en el navegador',
+  licenciasIntro: (n: number) =>
+    `Esta app está hecha con ${n} bibliotecas de código abierto. Estas son, con su licencia y sus autores.`,
+  licenciasTextos: 'Textos de las licencias',
+  licenciaSinTexto: (id: string) => `Texto completo en spdx.org/licenses/${id}`,
 } as const;
