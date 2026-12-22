@@ -80,7 +80,7 @@ El formulario de reservas incluye un sistema inteligente de clasificación:
 ## 4. **Link de despliegue y Apk de la Aplicación Android** 
 
 ## ***https://lavadero-sepulveda-production.up.railway.app***
-## [Aplicacion Android](app-movil/app-debug.apk) 
+## Aplicación Android: el APK no se guarda en el repositorio; se genera con EAS desde `app-movil-expo` (ver su README).
 
 
 ## 👨‍💻 **Autores**

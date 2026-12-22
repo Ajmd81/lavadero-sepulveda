@@ -17,3 +17,6 @@ backup/
 
 # Archivos de recursos locales
 resources/logo.png
+
+# Se genera al compilar
+dependency-reduced-pom.xml
