@@ -87,4 +87,3 @@ app-movil/.idea/workspace.xml
 
 # flyctl launch added from app-movil/app/.gitignore
 app-movil/app/build
-fly.toml
