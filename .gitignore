@@ -50,3 +50,6 @@ logs/
 *.tmp
 *.temp
 *.swp
+
+# App Android antigua (Kotlin): fuera del repositorio, se conserva solo en local
+app-movil/

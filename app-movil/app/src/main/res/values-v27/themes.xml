@@ -1,8 +1,0 @@
-<resources>
-    <!-- Barra de navegación del sistema del color de la app: solo desde API 27,
-         que es cuando se pueden oscurecer sus iconos. -->
-    <style name="Theme.CitasLavadero" parent="Base.Theme.CitasLavadero">
-        <item name="android:navigationBarColor">@color/md_light_surface</item>
-        <item name="android:windowLightNavigationBar">true</item>
-    </style>
-</resources>

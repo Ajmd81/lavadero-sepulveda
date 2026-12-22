@@ -63,27 +63,4 @@
 .idea/dataSources
 .idea/dataSources.local.xml
 
-# flyctl launch added from app-movil/.gitignore
-app-movil/**/*.iml
-app-movil/**/.gradle
-app-movil/local.properties
-app-movil/.idea/caches
-app-movil/.idea/libraries
-app-movil/.idea/modules.xml
-app-movil/.idea/workspace.xml
-app-movil/.idea/navEditor.xml
-app-movil/.idea/assetWizardSettings.xml
-app-movil/**/.DS_Store
-app-movil/build
-app-movil/captures
-app-movil/**/.externalNativeBuild
-app-movil/**/.cxx
-app-movil/**/local.properties
-
-# flyctl launch added from app-movil/.idea/.gitignore
-# Default ignored files
-app-movil/.idea/shelf
-app-movil/.idea/workspace.xml
-
-# flyctl launch added from app-movil/app/.gitignore
-app-movil/app/build
+app-movil/
