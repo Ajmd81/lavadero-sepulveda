@@ -81,7 +81,7 @@ Los manuales de instalación, de uso y técnico se están rehaciendo.
 ## 4. **Link de despliegue y Apk de la Aplicación Android** 
 
 ## ***https://lavadero-sepulveda-production.up.railway.app***
-## [Aplicación Android (APK)](https://github.com/Ajmd81/lavadero-sepulveda/releases/latest/download/lavadero-sepulveda-1.0.0.apk) · [todas las versiones](https://github.com/Ajmd81/lavadero-sepulveda/releases)
+## [Aplicación Android (APK)](https://github.com/Ajmd81/lavadero-sepulveda/releases/latest/download/lavadero-sepulveda.apk) · [todas las versiones](https://github.com/Ajmd81/lavadero-sepulveda/releases)
 
 
 ## 👨‍💻 **Autores**
