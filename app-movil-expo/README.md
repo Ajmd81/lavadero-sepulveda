@@ -1,7 +1,7 @@
 # Lavadero Sepúlveda · app de clientes (Expo)
 
-Migración a React Native con Expo de la app Android `../app-movil`, que se mantiene como referencia
-hasta que esta versión se publique. Usa el mismo backend Spring Boot, sin cambios.
+Migración a React Native con Expo de la antigua app Android en Kotlin (`app-movil`), a la que sustituye.
+Esa app ya no está en el repositorio, pero se puede consultar en el historial de Git. Usa el mismo backend Spring Boot, sin cambios.
 
 ## Arrancar
 
