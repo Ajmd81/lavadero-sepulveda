@@ -109,6 +109,16 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Hora ya cogida por otra cita: 409, con el mensaje para enseñarlo en el panel.
+     */
+    @ExceptionHandler(HorarioOcupadoException.class)
+    public ResponseEntity<ErrorResponse> handleHorarioOcupado(HorarioOcupadoException ex) {
+        logger.info("Horario ocupado: {}", ex.getMessage());
+        ErrorResponse error = new ErrorResponse("HORARIO_OCUPADO", ex.getMessage(), "Elija otra hora");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    /**
      * Maneja errores de runtime (lógica de negocio)
      */
     @ExceptionHandler(RuntimeException.class)

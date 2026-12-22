@@ -56,8 +56,27 @@ function db(): SQLite.SQLiteDatabase {
   return instancia;
 }
 
-/** Crea o actualiza el esquema. Se llama una vez al arrancar (src/app/_layout.tsx). */
-export async function prepararBaseDeDatos(): Promise<void> {
+let preparacion: Promise<void> | null = null;
+
+/** Crea o actualiza el esquema, una sola vez aunque se llame varias. Si falla, la siguiente llamada lo reintenta. */
+export function prepararBaseDeDatos(): Promise<void> {
+  preparacion ??= actualizarEsquema().catch((e) => {
+    preparacion = null;
+    throw e;
+  });
+  return preparacion;
+}
+
+/**
+ * Base de datos con el esquema ya creado. Al abrir la app por primera vez, la vigilancia de red
+ * puede pedir las citas antes de que exista la tabla: aquí se espera a que esté.
+ */
+async function dbLista(): Promise<SQLite.SQLiteDatabase> {
+  await prepararBaseDeDatos();
+  return db();
+}
+
+async function actualizarEsquema(): Promise<void> {
   const base = db();
   const fila = await base.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   let version = fila?.user_version ?? 0;
@@ -95,7 +114,7 @@ function aCita(fila: Fila): Cita {
 
 /** Inserta o sustituye (misma fecha y hora, o mismo id). Devuelve el id local. */
 export async function guardarCita(cita: CitaNueva | Cita): Promise<number> {
-  const r = await db().runAsync(
+  const r = await (await dbLista()).runAsync(
     `INSERT OR REPLACE INTO citas
       (id, fecha, hora, nombreCliente, email, modeloCoche, telefono, tipoLavado, estado,
        remoteId, publicId, creadaEn, pagoRecibido, comprobadaEn)
@@ -122,24 +141,24 @@ export async function guardarCita(cita: CitaNueva | Cita): Promise<number> {
 
 /** La última reserva hecha desde este móvil: sirve para rellenar el formulario. */
 export async function ultimaCita(): Promise<Cita | null> {
-  const fila = await db().getFirstAsync<Fila>('SELECT * FROM citas ORDER BY id DESC LIMIT 1');
+  const fila = await (await dbLista()).getFirstAsync<Fila>('SELECT * FROM citas ORDER BY id DESC LIMIT 1');
   return fila ? aCita(fila) : null;
 }
 
 export async function citaPorId(id: number): Promise<Cita | null> {
-  const fila = await db().getFirstAsync<Fila>('SELECT * FROM citas WHERE id = ?', [id]);
+  const fila = await (await dbLista()).getFirstAsync<Fila>('SELECT * FROM citas WHERE id = ?', [id]);
   return fila ? aCita(fila) : null;
 }
 
 /** Orden cronológico real (la fecha está en ISO). */
 export async function todasLasCitas(): Promise<Cita[]> {
-  const filas = await db().getAllAsync<Fila>('SELECT * FROM citas ORDER BY fecha ASC, hora ASC');
+  const filas = await (await dbLista()).getAllAsync<Fila>('SELECT * FROM citas ORDER BY fecha ASC, hora ASC');
   return filas.map(aCita);
 }
 
 /** Citas que se pueden consultar en el servidor, desde una fecha (ISO) en adelante. */
 export async function citasConsultables(desde: string): Promise<Cita[]> {
-  const filas = await db().getAllAsync<Fila>(
+  const filas = await (await dbLista()).getAllAsync<Fila>(
     'SELECT * FROM citas WHERE publicId IS NOT NULL AND fecha >= ?',
     [desde],
   );
@@ -147,5 +166,5 @@ export async function citasConsultables(desde: string): Promise<Cita[]> {
 }
 
 export async function borrarCita(id: number): Promise<void> {
-  await db().runAsync('DELETE FROM citas WHERE id = ?', [id]);
+  await (await dbLista()).runAsync('DELETE FROM citas WHERE id = ?', [id]);
 }
