@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Lavadero Sepúlveda",
+    "name": "Lavadero Sepulveda",
     "slug": "lavadero-sepulveda",
     "version": "1.0.1",
     "orientation": "default",
@@ -39,7 +39,8 @@
           }
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      ["./plugins/nombreVisible", { "nombre": "Lavadero Sepúlveda" }]
     ],
     "experiments": {
       "typedRoutes": true,
