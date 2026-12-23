@@ -59,7 +59,7 @@ const vehiculoCompleto = async (modeloVehiculo) => {
 };
 
 export const construirMensaje = (nombre, vehiculo) =>
-  `Estimado cliente ${String(nombre || '').trim()} ya tiene su vehículo ${vehiculo} terminado, ` +
+  `Estimado/a cliente/a ${String(nombre || '').trim()} ya tiene su vehículo ${vehiculo} terminado, ` +
   'esperemos que haya sido de su agrado la experiencia y le pediríamos que nos dejase una reseña ' +
   `en el siguiente enlace ${ENLACE_RESENAS}`;
 
