@@ -2,7 +2,7 @@
   "expo": {
     "name": "Lavadero Sepulveda",
     "slug": "lavadero-sepulveda",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "lavaderosepulveda",
