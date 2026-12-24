@@ -30,11 +30,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F8F9FF",
+          "backgroundColor": "#F8FAFC",
           "image": "./assets/images/logo_arranque.png",
           "imageWidth": 120,
           "dark": {
-            "backgroundColor": "#111418",
+            "backgroundColor": "#0F172A",
             "image": "./assets/images/logo_arranque.png"
           }
         }

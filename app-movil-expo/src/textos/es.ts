@@ -24,8 +24,8 @@ export const T = {
 
   // Formulario de reserva (orden: día y hora, coche, datos)
   horarioApertura:
-    'Lunes a miércoles, de 8:00 a 14:00 y de 17:00 a 20:00\nJueves y viernes, de 8:00 a 14:00\nSábados, de 9:00 a 13:30 · Domingos, cerrado',
-  seccionDiaHora: 'Día y hora',
+    'Lunes a miércoles, de 8 a 14 y de 17 a 20\nJueves y viernes, de 8 a 14\nSábados, de 9 a 13:30\n\nDomingos, cerrado',
+  seccionDiaHora: 'Horario',
   seccionTuCoche: 'Tu coche',
   seccionTusDatos: 'Tus datos',
   campoNombre: 'Tu nombre',
