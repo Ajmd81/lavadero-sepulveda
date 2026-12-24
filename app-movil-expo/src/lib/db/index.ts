@@ -40,14 +40,16 @@ export interface Cita {
   pagoRecibido: boolean;
   /** Última vez que el estado se comprobó con el servidor (epoch ms); null = nunca. */
   comprobadaEn: number | null;
+  /** La canceló el propio cliente desde la app (si no, la canceló el lavadero). */
+  canceladaPorCliente: boolean;
 }
 
 export type CitaNueva = Omit<Cita, 'id'>;
 
 /** Fila tal como sale de SQLite (los booleanos son 0/1). */
-type Fila = Omit<Cita, 'pagoRecibido'> & { pagoRecibido: number };
+type Fila = Omit<Cita, 'pagoRecibido' | 'canceladaPorCliente'> & { pagoRecibido: number; canceladaPorCliente: number };
 
-const VERSION = 1;
+const VERSION = 2;
 
 let instancia: SQLite.SQLiteDatabase | null = null;
 
@@ -105,11 +107,15 @@ async function actualizarEsquema(): Promise<void> {
     `);
     version = 1;
   }
+  if (version === 1) {
+    await base.execAsync('ALTER TABLE citas ADD COLUMN canceladaPorCliente INTEGER NOT NULL DEFAULT 0;');
+    version = 2;
+  }
   await base.execAsync(`PRAGMA user_version = ${version}`);
 }
 
 function aCita(fila: Fila): Cita {
-  return { ...fila, pagoRecibido: fila.pagoRecibido === 1 };
+  return { ...fila, pagoRecibido: fila.pagoRecibido === 1, canceladaPorCliente: fila.canceladaPorCliente === 1 };
 }
 
 /** Inserta o sustituye (misma fecha y hora, o mismo id). Devuelve el id local. */
@@ -117,8 +123,8 @@ export async function guardarCita(cita: CitaNueva | Cita): Promise<number> {
   const r = await (await dbLista()).runAsync(
     `INSERT OR REPLACE INTO citas
       (id, fecha, hora, nombreCliente, email, modeloCoche, telefono, tipoLavado, estado,
-       remoteId, publicId, creadaEn, pagoRecibido, comprobadaEn)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       remoteId, publicId, creadaEn, pagoRecibido, comprobadaEn, canceladaPorCliente)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       'id' in cita ? cita.id : null,
       cita.fecha,
@@ -134,6 +140,7 @@ export async function guardarCita(cita: CitaNueva | Cita): Promise<number> {
       cita.creadaEn,
       cita.pagoRecibido ? 1 : 0,
       cita.comprobadaEn,
+      cita.canceladaPorCliente ? 1 : 0,
     ],
   );
   return r.lastInsertRowId;

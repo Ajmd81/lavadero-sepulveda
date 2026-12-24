@@ -39,6 +39,10 @@ public class CitaMapper {
         dto.setReferenciaPago(cita.getReferenciaPago());
         dto.setObservaciones(cita.getObservaciones());
         dto.setHoraInicio(cita.getHoraInicio());
+        dto.setMotivoCancelacion(cita.getMotivoCancelacion());
+        dto.setComentarioCancelacion(cita.getComentarioCancelacion());
+        dto.setCanceladaPorCliente(cita.getCanceladaPorCliente());
+        dto.setCanceladaEn(cita.getCanceladaEn());
 
         return dto;
     }

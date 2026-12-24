@@ -123,6 +123,23 @@ public class Cita {
     @Column(name = "privacidad_aceptada_en")
     private LocalDateTime privacidadAceptadaEn;
 
+    // ── Cancelación por el cliente (desde la app) ─────────────────────────────
+
+    /** Motivo elegido de la lista de la app («No puedo ir a esa hora»…). */
+    @Column(name = "motivo_cancelacion", length = 60)
+    private String motivoCancelacion;
+
+    /** Comentario libre del cliente al cancelar. */
+    @Column(name = "comentario_cancelacion", length = 500)
+    private String comentarioCancelacion;
+
+    /** true si la canceló el propio cliente; null en el resto. */
+    @Column(name = "cancelada_por_cliente")
+    private Boolean canceladaPorCliente;
+
+    @Column(name = "cancelada_en")
+    private LocalDateTime canceladaEn;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -242,6 +259,18 @@ public class Cita {
     public void setOrigen(String origen) { this.origen = origen; }
     public LocalDateTime getPrivacidadAceptadaEn() { return privacidadAceptadaEn; }
     public void setPrivacidadAceptadaEn(LocalDateTime privacidadAceptadaEn) { this.privacidadAceptadaEn = privacidadAceptadaEn; }
+
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String motivoCancelacion) { this.motivoCancelacion = motivoCancelacion; }
+
+    public String getComentarioCancelacion() { return comentarioCancelacion; }
+    public void setComentarioCancelacion(String comentarioCancelacion) { this.comentarioCancelacion = comentarioCancelacion; }
+
+    public Boolean getCanceladaPorCliente() { return canceladaPorCliente; }
+    public void setCanceladaPorCliente(Boolean canceladaPorCliente) { this.canceladaPorCliente = canceladaPorCliente; }
+
+    public LocalDateTime getCanceladaEn() { return canceladaEn; }
+    public void setCanceladaEn(LocalDateTime canceladaEn) { this.canceladaEn = canceladaEn; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

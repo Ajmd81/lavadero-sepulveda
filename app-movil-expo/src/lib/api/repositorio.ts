@@ -52,7 +52,7 @@ export async function hayConexion(): Promise<boolean> {
 /** Datos del formulario para crear la cita. */
 export type DatosReserva = Omit<
   CitaNueva,
-  'estado' | 'remoteId' | 'publicId' | 'creadaEn' | 'pagoRecibido' | 'comprobadaEn'
+  'estado' | 'remoteId' | 'publicId' | 'creadaEn' | 'pagoRecibido' | 'comprobadaEn' | 'canceladaPorCliente'
 >;
 
 /** Envía la cita al servidor y, solo si la acepta, la guarda en «Mis citas». */
@@ -82,6 +82,7 @@ export async function reservar(datos: DatosReserva): Promise<Resultado<Cita>> {
         pagoRecibido: false,
         // Recién creada en el servidor: este estado sí es el real.
         comprobadaEn: ahora,
+        canceladaPorCliente: false,
       };
       const id = await guardarCita(nueva);
       return ok({ ...nueva, id });
@@ -219,7 +220,13 @@ export async function sincronizarEstados(): Promise<Resultado<number>> {
         estadoServidor === EstadosCita.PENDIENTE && !pagado && cita.estado === EstadosCita.PAGO_ENVIADO
           ? EstadosCita.PAGO_ENVIADO
           : estadoServidor;
-      await guardarCita({ ...cita, estado, pagoRecibido: pagado, comprobadaEn: Date.now() });
+      await guardarCita({
+        ...cita,
+        estado,
+        pagoRecibido: pagado,
+        comprobadaEn: Date.now(),
+        canceladaPorCliente: cuerpo.canceladaPorCliente === true,
+      });
       comprobadas++;
     } catch (e) {
       if (e instanceof SinRespuestaError) return error(T.estadoSinComprobar, true);
@@ -228,6 +235,41 @@ export async function sincronizarEstados(): Promise<Resultado<number>> {
     }
   }
   return comprobadas === 0 && fallos > 0 ? error(T.estadoSinComprobar) : ok(comprobadas);
+}
+
+/**
+ * Cancela la cita en el lavadero con el motivo elegido y el comentario, y la guarda como cancelada.
+ * 409 = ya no se puede (plazo o estado): se enseña el mensaje del servidor, que dice qué hacer.
+ */
+export async function cancelarCita(cita: Cita, motivo: string, comentario: string): Promise<Resultado<Cita>> {
+  if (!cita.publicId) return error(T.errorCancelar(NEGOCIO.telefonoVisible));
+  if (!(await hayConexion())) return error(T.errorCancelarSinConexion, true);
+  try {
+    const r = await peticion(`api/citas/publico/${encodeURIComponent(cita.publicId)}/cancelar`, {
+      method: 'POST',
+      body: JSON.stringify({ motivo, comentario: comentario.trim() }),
+    });
+    const cuerpo = await leerJson<EstadoCitaRemoto & Record<string, unknown>>(r);
+    if (r.ok) {
+      const cancelada: Cita = {
+        ...cita,
+        estado: EstadosCita.CANCELADA,
+        pagoRecibido: cuerpo?.pagoAdelantado === true || cita.pagoRecibido,
+        comprobadaEn: Date.now(),
+        canceladaPorCliente: true,
+      };
+      await guardarCita(cancelada);
+      return ok(cancelada);
+    }
+    const detalle = mensajeDeError(cuerpo);
+    if ((r.status === 400 || r.status === 409) && detalle) return error(detalle, false, r.status);
+    console.warn('Error del servidor al cancelar:', r.status);
+    return error(T.errorCancelar(NEGOCIO.telefonoVisible), false, r.status);
+  } catch (e) {
+    if (e instanceof SinRespuestaError) return error(T.errorCancelarSinConexion, true);
+    console.warn('Error inesperado al cancelar', e);
+    return error(T.errorCancelar(NEGOCIO.telefonoVisible));
+  }
 }
 
 /**

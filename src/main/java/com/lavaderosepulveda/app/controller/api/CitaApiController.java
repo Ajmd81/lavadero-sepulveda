@@ -323,8 +323,30 @@ public class CitaApiController {
                     cuerpo.put("fecha", c.getFecha() != null ? c.getFecha().toString() : null);
                     cuerpo.put("hora", c.getHora() != null ? DateTimeFormatUtils.formatearHoraCorta(c.getHora()) : null);
                     cuerpo.put("plazoPago", plazo != null ? aHoraEspana(plazo).toString() : null);
+                    cuerpo.put("canceladaPorCliente", Boolean.TRUE.equals(c.getCanceladaPorCliente()));
                     return ResponseEntity.ok(cuerpo);
                 })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    /**
+     * El cliente cancela su cita desde la app, con el UUID público que solo conoce quien la reservó.
+     * Cuerpo: {"motivo": "NO_PUEDO_IR" | "OTRO_DIA" | "YA_NO_NECESITO" | "OTRO", "comentario": "..."}.
+     * Responde como GET /citas/publico/{publicId}; 400 si falta el motivo, 409 si ya no se puede
+     * cancelar (plazo o estado) y 404 si el UUID no existe o está mal formado.
+     */
+    @PostMapping("/citas/publico/{publicId}/cancelar")
+    public ResponseEntity<Map<String, Object>> cancelarPorCliente(@PathVariable String publicId,
+            @RequestBody(required = false) Map<String, String> body) {
+        try {
+            UUID.fromString(publicId);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+        String motivo = body != null ? body.get("motivo") : null;
+        String comentario = body != null ? body.get("comentario") : null;
+        return citaService.cancelarPorCliente(publicId, motivo, comentario)
+                .map(c -> obtenerEstadoPublico(publicId))
                 .orElse(ResponseEntity.notFound().build());
     }
 

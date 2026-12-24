@@ -78,6 +78,9 @@ export default function HojaCita() {
       case 'llamar':
         Linking.openURL(`tel:${NEGOCIO.telefono}`).catch(() => {});
         break;
+      case 'cancelar':
+        router.push({ pathname: '/cancelar-cita', params: { id: String(cita.id) } });
+        break;
       case 'hecho':
       case 'loHareLuego':
         router.back();
@@ -138,6 +141,7 @@ export default function HojaCita() {
         <View style={styles.botones}>
           {boton(h.principal, 'relleno')}
           {boton(h.secundario, 'contorno')}
+          {boton(h.cancelar, 'contorno')}
           {boton(h.terciario, 'texto')}
         </View>
       </View>

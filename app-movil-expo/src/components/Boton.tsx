@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewSt
 import { Texto } from '@/components/Texto';
 import { espacio, TOQUE_MINIMO, useColores } from '@/theme';
 
-type Variante = 'relleno' | 'tonal' | 'contorno' | 'texto';
+type Variante = 'relleno' | 'tonal' | 'contorno' | 'texto' | 'peligro';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   texto: string;
@@ -12,19 +12,26 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
 };
 
 /**
- * Botón Material 3 (relleno, tonal, con contorno o de texto).
+ * Botón Material 3 (relleno, tonal, con contorno o de texto) y uno rojo para lo que no se deshace.
  * Altura mínima de 48 y el texto se parte en varias líneas si la letra es muy grande: nunca se corta.
  */
 export function Boton({ texto, variante = 'relleno', disabled, style, ...props }: Props) {
   const c = useColores();
   const fondo = {
     relleno: c.cta,
+    peligro: c.error,
     tonal: c.secondaryContainer,
     contorno: 'transparent',
     texto: 'transparent',
   }[variante];
   const color = (
-    { relleno: 'onCta', tonal: 'onSecondaryContainer', contorno: 'primary', texto: 'primary' } as const
+    {
+      relleno: 'onCta',
+      peligro: 'onError',
+      tonal: 'onSecondaryContainer',
+      contorno: 'primary',
+      texto: 'primary',
+    } as const
   )[variante];
 
   return (
@@ -38,7 +45,7 @@ export function Boton({ texto, variante = 'relleno', disabled, style, ...props }
         variante === 'texto' && styles.botonTexto,
         { backgroundColor: fondo },
         variante === 'contorno' && { borderWidth: 1, borderColor: c.outline },
-        disabled && (variante === 'relleno' || variante === 'tonal') && { backgroundColor: c.onSurface + '1F' },
+        disabled && variante !== 'contorno' && variante !== 'texto' && { backgroundColor: c.onSurface + '1F' },
         pressed && styles.pulsado,
         style,
       ]}

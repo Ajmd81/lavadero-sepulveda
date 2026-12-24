@@ -82,6 +82,16 @@ public class CitaDTO {
     @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
     private LocalTime horaInicio;
 
+    // Cancelación por el cliente desde la app. Solo de salida: el panel los enseña junto a la cita.
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private String motivoCancelacion;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private String comentarioCancelacion;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private Boolean canceladaPorCliente;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private java.time.LocalDateTime canceladaEn;
+
     // ─── Deserializador flexible para LocalTime ───────────────────────────────
 
     public static class FlexibleLocalTimeDeserializer extends StdDeserializer<LocalTime> {
@@ -170,6 +180,15 @@ public class CitaDTO {
 
     public LocalTime getHoraInicio() { return horaInicio; }
     public void setHoraInicio(LocalTime horaInicio) { this.horaInicio = horaInicio; }
+
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String motivoCancelacion) { this.motivoCancelacion = motivoCancelacion; }
+    public String getComentarioCancelacion() { return comentarioCancelacion; }
+    public void setComentarioCancelacion(String comentarioCancelacion) { this.comentarioCancelacion = comentarioCancelacion; }
+    public Boolean getCanceladaPorCliente() { return canceladaPorCliente; }
+    public void setCanceladaPorCliente(Boolean canceladaPorCliente) { this.canceladaPorCliente = canceladaPorCliente; }
+    public java.time.LocalDateTime getCanceladaEn() { return canceladaEn; }
+    public void setCanceladaEn(java.time.LocalDateTime canceladaEn) { this.canceladaEn = canceladaEn; }
 
     @Override
     public String toString() {

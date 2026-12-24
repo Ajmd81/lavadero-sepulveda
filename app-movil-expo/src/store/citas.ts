@@ -5,7 +5,7 @@
  */
 import { create } from 'zustand';
 
-import { sincronizarEstados } from '@/lib/api/repositorio';
+import { cancelarCita, sincronizarEstados, type Resultado } from '@/lib/api/repositorio';
 import { borrarCita, citaPorId, EstadosCita, guardarCita, todasLasCitas, type Cita } from '@/lib/db';
 import { mostrarAviso } from '@/store/avisos';
 
@@ -34,6 +34,8 @@ interface Estado {
   quitar: (id: number) => Promise<Cita | null>;
   /** Vuelve a guardar la cita tal como estaba (deshacer «quitar» o «Bizum anotado»). */
   restaurar: (cita: Cita) => Promise<void>;
+  /** Cancela la cita en el lavadero (con motivo y comentario) y la guarda como cancelada. */
+  cancelar: (id: number, motivo: string, comentario: string) => Promise<Resultado<Cita>>;
 }
 
 export const useCitas = create<Estado>()((set, get) => ({
@@ -86,5 +88,13 @@ export const useCitas = create<Estado>()((set, get) => ({
   restaurar: async (cita) => {
     await guardarCita(cita);
     await get().cargar();
+  },
+
+  cancelar: async (id, motivo, comentario) => {
+    const cita = await citaPorId(id);
+    if (!cita) return { ok: false, mensaje: '', sinConexion: false };
+    const r = await cancelarCita(cita, motivo, comentario);
+    await get().cargar();
+    return r;
   },
 }));
