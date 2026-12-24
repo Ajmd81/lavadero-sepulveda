@@ -1,6 +1,9 @@
 /**
- * Paleta Material 3 a partir del azul de la marca (#0099FF, web de Lavadero Sepúlveda).
- * Copia exacta de app-movil/app/src/main/res/values/colors.xml (claro y oscuro).
+ * Colores corporativos de la web (src/main/resources/static/css/styles.css), con los papeles de Material 3:
+ * azul #0099FF y azul ozono #0284C7, celeste #E0F2FE, fondo #F8FAFC, bordes #E2E8F0 y esmeralda #10B981.
+ * Donde lleva texto encima se usa un tono más oscuro de la misma familia (azul #0369A1, esmeralda #047857)
+ * para que se lea bien al sol (contraste de 4,5:1 o más). En oscuro, los mismos tonos aclarados sobre azul noche.
+ * `cta` es el botón principal (Reservar), en esmeralda como los botones de la web.
  * El terciario ámbar es solo para lo que pide una acción del cliente (el Bizum pendiente).
  */
 
@@ -36,17 +39,19 @@ export interface Colores {
   surfaceContainer: string;
   surfaceContainerHigh: string;
   surfaceContainerHighest: string;
+  cta: string;
+  onCta: string;
 }
 
 export const claro: Colores = {
-  primary: '#00629D',
+  primary: '#0369A1',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#CFE5FF',
-  onPrimaryContainer: '#001D34',
-  secondary: '#51606F',
+  primaryContainer: '#BAE6FD',
+  onPrimaryContainer: '#0C4A6E',
+  secondary: '#475569',
   onSecondary: '#FFFFFF',
-  secondaryContainer: '#D5E4F7',
-  onSecondaryContainer: '#0E1D2A',
+  secondaryContainer: '#E0F2FE',
+  onSecondaryContainer: '#0C4A6E',
   tertiary: '#7C5800',
   onTertiary: '#FFFFFF',
   tertiaryContainer: '#FFDEA6',
@@ -55,32 +60,34 @@ export const claro: Colores = {
   onError: '#FFFFFF',
   errorContainer: '#FFDAD6',
   onErrorContainer: '#410002',
-  background: '#F8F9FF',
-  onBackground: '#191C20',
-  surface: '#F8F9FF',
-  onSurface: '#191C20',
-  surfaceVariant: '#DEE3EB',
-  onSurfaceVariant: '#42474E',
-  outline: '#72777F',
-  outlineVariant: '#C2C7CF',
-  surfaceDim: '#D8DAE0',
-  surfaceBright: '#F8F9FF',
+  background: '#F8FAFC',
+  onBackground: '#0F172A',
+  surface: '#F8FAFC',
+  onSurface: '#0F172A',
+  surfaceVariant: '#E2E8F0',
+  onSurfaceVariant: '#475569',
+  outline: '#64748B',
+  outlineVariant: '#E2E8F0',
+  surfaceDim: '#DCE3EB',
+  surfaceBright: '#F8FAFC',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceContainerLow: '#F2F3FA',
-  surfaceContainer: '#ECEEF4',
-  surfaceContainerHigh: '#E6E8EE',
-  surfaceContainerHighest: '#E1E2E8',
+  surfaceContainerLow: '#FFFFFF',
+  surfaceContainer: '#F1F5F9',
+  surfaceContainerHigh: '#E8EEF4',
+  surfaceContainerHighest: '#E2E8F0',
+  cta: '#047857',
+  onCta: '#FFFFFF',
 };
 
 export const oscuro: Colores = {
-  primary: '#99CBFF',
-  onPrimary: '#003354',
-  primaryContainer: '#004A77',
-  onPrimaryContainer: '#CFE5FF',
-  secondary: '#B9C8DA',
-  onSecondary: '#233240',
-  secondaryContainer: '#3A4857',
-  onSecondaryContainer: '#D5E4F7',
+  primary: '#38BDF8',
+  onPrimary: '#082F49',
+  primaryContainer: '#075985',
+  onPrimaryContainer: '#E0F2FE',
+  secondary: '#94A3B8',
+  onSecondary: '#1E293B',
+  secondaryContainer: '#0C4A6E',
+  onSecondaryContainer: '#E0F2FE',
   tertiary: '#F5BD48',
   onTertiary: '#412D00',
   tertiaryContainer: '#5E4200',
@@ -89,19 +96,21 @@ export const oscuro: Colores = {
   onError: '#690005',
   errorContainer: '#93000A',
   onErrorContainer: '#FFDAD6',
-  background: '#111418',
-  onBackground: '#E1E2E8',
-  surface: '#111418',
-  onSurface: '#E1E2E8',
-  surfaceVariant: '#42474E',
-  onSurfaceVariant: '#C2C7CF',
-  outline: '#8C9199',
-  outlineVariant: '#42474E',
-  surfaceDim: '#111418',
-  surfaceBright: '#36393E',
-  surfaceContainerLowest: '#0B0E13',
-  surfaceContainerLow: '#191C20',
-  surfaceContainer: '#1D2024',
-  surfaceContainerHigh: '#272A2F',
-  surfaceContainerHighest: '#32353A',
+  background: '#0F172A',
+  onBackground: '#F1F5F9',
+  surface: '#0F172A',
+  onSurface: '#F1F5F9',
+  surfaceVariant: '#334155',
+  onSurfaceVariant: '#CBD5E1',
+  outline: '#94A3B8',
+  outlineVariant: '#334155',
+  surfaceDim: '#0F172A',
+  surfaceBright: '#334155',
+  surfaceContainerLowest: '#020617',
+  surfaceContainerLow: '#172033',
+  surfaceContainer: '#1E293B',
+  surfaceContainerHigh: '#273449',
+  surfaceContainerHighest: '#334155',
+  cta: '#34D399',
+  onCta: '#022C22',
 };

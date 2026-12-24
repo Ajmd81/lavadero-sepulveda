@@ -22,7 +22,7 @@ const LOGO_BASE = 200;
 /** Ancho del logotipo en el arranque nativo (imageWidth en app.json): se empieza ahí para que no salte. */
 const LOGO_NATIVO = 120;
 /** Fondos del arranque nativo (app.json). */
-const FONDO = { claro: '#F8F9FF', oscuro: '#111418' };
+const FONDO = { claro: '#F8FAFC', oscuro: '#0F172A' };
 /** Si la imagen no avisa de que ha cargado, se sigue igualmente: nunca quedarse en el arranque. */
 const ESPERA_MAXIMA_MS = 800;
 

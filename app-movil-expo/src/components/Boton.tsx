@@ -18,13 +18,13 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
 export function Boton({ texto, variante = 'relleno', disabled, style, ...props }: Props) {
   const c = useColores();
   const fondo = {
-    relleno: c.primary,
+    relleno: c.cta,
     tonal: c.secondaryContainer,
     contorno: 'transparent',
     texto: 'transparent',
   }[variante];
   const color = (
-    { relleno: 'onPrimary', tonal: 'onSecondaryContainer', contorno: 'primary', texto: 'primary' } as const
+    { relleno: 'onCta', tonal: 'onSecondaryContainer', contorno: 'primary', texto: 'primary' } as const
   )[variante];
 
   return (
