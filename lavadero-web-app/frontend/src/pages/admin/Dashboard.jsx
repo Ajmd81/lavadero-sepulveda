@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Users, Calendar, FileText, Euro, AlertCircle, CheckCircle, Loader2, RefreshCw } from 'lucide-react';
+import { Users, Calendar, FileText, Euro, AlertCircle, CheckCircle, Loader2, RefreshCw, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import citaService from '../../services/citaService';
 import clienteService from '../../services/clienteService';
@@ -113,6 +113,19 @@ const Dashboard = () => {
     )
     .sort((a, b) => normalizarHora(a.hora).localeCompare(normalizarHora(b.hora)))
     .slice(0, 5);
+
+  // Citas que el propio cliente ha cancelado desde la app, de hoy en adelante: con su motivo y comentario
+  const canceladasPorCliente = (citasArray || [])
+    .filter(c => c.estado === 'CANCELADA' && c.canceladaPorCliente && c.fecha >= today)
+    .sort((a, b) => `${a.fecha} ${normalizarHora(a.hora)}`.localeCompare(`${b.fecha} ${normalizarHora(b.hora)}`));
+
+  // "2026-12-24T10:15:00" → "24/12 a las 10:15"
+  const formatCanceladaEn = (valor) => {
+    if (!valor) return '';
+    const [fecha, hora] = String(valor).split('T');
+    const [, mes, dia] = fecha.split('-');
+    return `${dia}/${mes}${hora ? ` a las ${hora.slice(0, 5)}` : ''}`;
+  };
 
   const mesActual = new Date().getMonth() + 1;
   const anioActual = new Date().getFullYear();
@@ -228,6 +241,55 @@ const Dashboard = () => {
                       {cita.estado}
                     </span>
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow">
+        <div className="p-6 border-b">
+          <h2 className="text-xl font-bold text-gray-800">Cancelaciones de clientes</h2>
+          <p className="text-sm text-gray-600 mt-1">
+            Citas que el cliente ha cancelado desde la app. Su hora ya está libre para otra reserva.
+          </p>
+        </div>
+        <div className="p-6">
+          {loadingCitas ? (
+            <p className="text-gray-500">Cargando citas...</p>
+          ) : canceladasPorCliente.length === 0 ? (
+            <p className="text-gray-500">Ningún cliente ha cancelado citas próximas</p>
+          ) : (
+            <div className="space-y-3">
+              {canceladasPorCliente.map((cita) => (
+                <div key={cita.id} className="flex flex-col md:flex-row md:items-start gap-3 md:gap-6 p-4 bg-red-50 rounded-lg">
+                  <div className="md:w-1/3 min-w-0">
+                    <p className="font-semibold text-gray-800">{cita.nombre}</p>
+                    <p className="text-sm text-gray-600">
+                      {formatDate(cita.fecha)} · {normalizarHora(cita.hora)} — {cita.modeloVehiculo} ({cita.tipoLavado})
+                    </p>
+                    {cita.telefono && (
+                      <a href={`tel:${cita.telefono}`} className="text-sm text-blue-700 hover:underline">{cita.telefono}</a>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="flex items-center gap-2 font-semibold text-red-800">
+                      <XCircle size={18} className="flex-shrink-0" />
+                      {cita.motivoCancelacion || 'Sin motivo'}
+                    </p>
+                    {cita.comentarioCancelacion && (
+                      <p className="text-sm text-gray-800 mt-1 whitespace-pre-line break-words">
+                        «{cita.comentarioCancelacion}»
+                      </p>
+                    )}
+                    <p className="text-xs text-gray-500 mt-1">Cancelada el {formatCanceladaEn(cita.canceladaEn)}</p>
+                  </div>
+                  {cita.pagoAdelantado && (
+                    <span className="self-start inline-block px-2 py-1 text-xs font-semibold rounded bg-yellow-100 text-yellow-800">
+                      Señal pagada: devolver
+                    </span>
+                  )}
                 </div>
               ))}
             </div>

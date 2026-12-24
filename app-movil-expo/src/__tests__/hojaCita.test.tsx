@@ -43,6 +43,7 @@ const cita: db.Cita = {
   publicId: 'uuid',
   creadaEn: new Date(2026, 11, 21, 18, 40).getTime(),
   pagoRecibido: false,
+  canceladaPorCliente: false,
   comprobadaEn: null,
 };
 

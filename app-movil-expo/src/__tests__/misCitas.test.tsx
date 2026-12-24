@@ -45,6 +45,7 @@ const cita = (id: number, fecha: string, cambios: Partial<Cita> = {}): Cita => (
   publicId: `u${id}`,
   creadaEn: new Date(2026, 11, 21, 8, 0).getTime(),
   pagoRecibido: true,
+  canceladaPorCliente: false,
   comprobadaEn: null,
   ...cambios,
 });

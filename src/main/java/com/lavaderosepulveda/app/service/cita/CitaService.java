@@ -4,6 +4,7 @@ package com.lavaderosepulveda.app.service.cita;
 import com.lavaderosepulveda.app.service.notification.EmailService;
 
 import com.lavaderosepulveda.app.dto.cliente.ClienteEstadisticaDTO;
+import com.lavaderosepulveda.app.exception.CancelacionNoPermitidaException;
 import com.lavaderosepulveda.app.exception.HorarioOcupadoException;
 
 import com.lavaderosepulveda.app.model.cita.Cita;
@@ -315,6 +316,70 @@ public class CitaService {
                     return citaCancelada;
                 })
                 .orElseThrow(() -> new RuntimeException("Cita no encontrada con ID: " + id));
+    }
+
+    /** Motivos que ofrece la app al cancelar (código que envía → texto que ve el panel). */
+    public static final Map<String, String> MOTIVOS_CANCELACION = Map.of(
+            "NO_PUEDO_IR", "No puedo ir a esa hora",
+            "OTRO_DIA", "He reservado otro día",
+            "YA_NO_NECESITO", "Ya no necesito el lavado",
+            "OTRO", "Otro motivo");
+
+    /** Hasta cuántas horas antes puede cancelar el cliente desde la app; después tiene que llamar. */
+    public static final int HORAS_MINIMAS_CANCELAR = 2;
+
+    public static final int MAX_COMENTARIO_CANCELACION = 500;
+
+    /**
+     * Cancelación por el propio cliente desde la app, con la cita identificada por su UUID público.
+     * Solo citas pendientes o confirmadas, hasta {@value #HORAS_MINIMAS_CANCELAR} horas antes.
+     * Con «Otro motivo» el comentario es obligatorio. La hora queda libre (las canceladas no ocupan).
+     * Repetir la petición sobre una cita que ya canceló el cliente no hace nada y la devuelve igual.
+     *
+     * @return la cita cancelada, o vacío si no existe ese UUID
+     */
+    @Transactional
+    public Optional<Cita> cancelarPorCliente(String publicId, String codigoMotivo, String comentario) {
+        String motivo = codigoMotivo != null ? MOTIVOS_CANCELACION.get(codigoMotivo) : null;
+        if (motivo == null) throw new IllegalArgumentException("Elige el motivo de la cancelación.");
+        String texto = comentario != null ? comentario.strip() : "";
+        if (texto.length() > MAX_COMENTARIO_CANCELACION)
+            throw new IllegalArgumentException("El comentario no puede pasar de " + MAX_COMENTARIO_CANCELACION + " caracteres.");
+        if ("OTRO".equals(codigoMotivo) && texto.isEmpty())
+            throw new IllegalArgumentException("Cuéntanos el motivo en el comentario.");
+
+        return citaRepository.findByPublicId(publicId).map(cita -> {
+            if (cita.getEstado() == EstadoCita.CANCELADA) {
+                if (Boolean.TRUE.equals(cita.getCanceladaPorCliente())) return cita;
+                throw new CancelacionNoPermitidaException("El lavadero ya ha cancelado esta cita.");
+            }
+            if (cita.getEstado() != EstadoCita.PENDIENTE && cita.getEstado() != EstadoCita.CONFIRMADA)
+                throw new CancelacionNoPermitidaException("Esta cita ya no se puede cancelar.");
+
+            LocalDateTime ahora = LocalDateTime.now(ZONA_ESPANA);
+            LocalDateTime limite = LocalDateTime.of(cita.getFecha(), cita.getHora()).minusHours(HORAS_MINIMAS_CANCELAR);
+            if (ahora.isAfter(limite))
+                throw new CancelacionNoPermitidaException(String.format(
+                        "Solo se puede cancelar desde la app hasta %d horas antes. Llámanos para cancelarla.",
+                        HORAS_MINIMAS_CANCELAR));
+
+            cita.setEstado(EstadoCita.CANCELADA);
+            cita.setMotivoCancelacion(motivo);
+            cita.setComentarioCancelacion(texto.isEmpty() ? null : texto);
+            cita.setCanceladaPorCliente(true);
+            cita.setCanceladaEn(ahora.withNano(0));
+            Cita cancelada = citaRepository.save(cita);
+            log.info("Cita {} cancelada por el cliente desde la app. Motivo: {}", cita.getId(), motivo);
+
+            if (emailService != null && cancelada.getEmail() != null && !cancelada.getEmail().isBlank()) {
+                try {
+                    emailService.enviarEmailCancelacion(cancelada, motivo);
+                } catch (Exception e) {
+                    log.warn("No se pudo enviar email de cancelación para cita {}: {}", cita.getId(), e.getMessage());
+                }
+            }
+            return cancelada;
+        });
     }
 
     public Cita marcarNoPresentado(Long id) { return cambiarEstado(id, EstadoCita.NO_PRESENTADO); }

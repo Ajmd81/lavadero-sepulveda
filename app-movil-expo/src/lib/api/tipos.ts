@@ -26,4 +26,6 @@ export interface TipoLavadoRemoto {
 export interface EstadoCitaRemoto {
   estado?: string | null;
   pagoAdelantado?: boolean | null;
+  /** La canceló el propio cliente desde la app. */
+  canceladaPorCliente?: boolean | null;
 }

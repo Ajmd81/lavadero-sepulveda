@@ -119,6 +119,16 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * El cliente no puede cancelar la cita desde la app (plazo, estado): 409 con el mensaje para la app.
+     */
+    @ExceptionHandler(CancelacionNoPermitidaException.class)
+    public ResponseEntity<ErrorResponse> handleCancelacionNoPermitida(CancelacionNoPermitidaException ex) {
+        logger.info("Cancelación no permitida: {}", ex.getMessage());
+        ErrorResponse error = new ErrorResponse("CANCELACION_NO_PERMITIDA", ex.getMessage(), "Llame al lavadero");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    /**
      * Maneja errores de runtime (lógica de negocio)
      */
     @ExceptionHandler(RuntimeException.class)

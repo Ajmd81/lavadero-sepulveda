@@ -85,6 +85,7 @@ export default function RootLayout() {
         <Stack.Screen name="tipo-lavado" options={hoja([0.6, 1])} />
         {/* Se abre entera: lo importante (los datos del Bizum) no debe quedar bajo el borde. */}
         <Stack.Screen name="cita/[id]" options={hoja([1])} />
+        <Stack.Screen name="cancelar-cita" options={hoja([1])} />
         <Stack.Screen name="informacion" options={hoja([0.75, 1])} />
         <Stack.Screen name="licencias" options={hoja([1])} />
       </Stack>

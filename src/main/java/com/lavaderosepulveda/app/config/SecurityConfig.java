@@ -34,6 +34,7 @@ import java.util.List;
  *    - GET  /api/vehicle/**, /api/dias-cerrados/**, /api/enums/**
  *    - GET  /api/citas/horarios-disponibles  (solo huecos, sin datos personales)
  *    - POST /api/citas                       (crear cita desde la web)
+ *    - POST /api/citas/publico/{uuid}/cancelar (el cliente cancela su cita desde la app)
  *    - POST /api/chatbot/message
  * 2. PROTEGIDOS: Todo /api/** restante requiere JWT
  *    (incluye GET /api/citas, que devuelve datos personales de clientes)
@@ -118,6 +119,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/citas").permitAll()    // Crear cita pública
                         // Estado de una cita por su UUID público (app de clientes): sin datos personales
                         .requestMatchers(HttpMethod.GET, "/api/citas/publico/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/citas/publico/*/cancelar").permitAll() // La app cancela con el UUID
                         .requestMatchers(HttpMethod.POST, "/api/chatbot/message").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/chatbot/modo").permitAll()   // Agente IA activo o no
 

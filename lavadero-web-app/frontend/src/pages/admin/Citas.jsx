@@ -474,6 +474,12 @@ const Citas = () => {
                           <option key={valor} value={valor}>{etiqueta}</option>
                         ))}
                       </select>
+                      {cita.estado === 'CANCELADA' && cita.canceladaPorCliente && (
+                        <p className="text-xs text-red-800 mt-1 max-w-xs break-words">
+                          Cancelada por el cliente: {cita.motivoCancelacion}
+                          {cita.comentarioCancelacion && <> · «{cita.comentarioCancelacion}»</>}
+                        </p>
+                      )}
                     </td>
                     <td className="border border-gray-300 px-4 py-2 text-center">
                       <button onClick={() => abrirModalEditar(cita)} className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded text-sm mr-2">Editar</button>

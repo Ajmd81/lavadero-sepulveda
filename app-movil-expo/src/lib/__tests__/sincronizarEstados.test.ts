@@ -35,6 +35,7 @@ const cita = (cambios: Partial<db.Cita> = {}): db.Cita => ({
   publicId: 'uuid-1',
   creadaEn: 1,
   pagoRecibido: false,
+  canceladaPorCliente: false,
   comprobadaEn: null,
   ...cambios,
 });
