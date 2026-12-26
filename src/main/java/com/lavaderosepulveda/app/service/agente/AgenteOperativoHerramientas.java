@@ -24,6 +24,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -112,7 +118,8 @@ public class AgenteOperativoHerramientas {
                 "Envía un aviso por email al dueño para algo que necesita decisión humana "
                         + "(p. ej. una cita de hoy sin pagar a punto de empezar). Máximo 3 avisos al día: úsalo solo si es importante.",
                 schema(new String[]{"asunto", "string", "Asunto corto"},
-                        new String[]{"mensaje", "string", "Qué pasa y qué decisión hace falta"})));
+                        new String[]{"mensaje", "string", "Qué pasa y qué decisión hace falta. Identifica cada cita como \"reserva N\": "
+                                + "el sistema añade el nombre y el teléfono del cliente"})));
         return t;
     }
 
@@ -231,8 +238,9 @@ public class AgenteOperativoHerramientas {
         String asunto = recortar(obligatorio(in, "asunto"), 120);
         String mensaje = recortar(obligatorio(in, "mensaje"), 1500);
         if (!simular) {
-            Context ctx = contextoBase("Aviso del agente", null, mensaje, Map.of(), null, null, null);
-            emailService.enviarEmailPersonalizado(emailDueno, "[Agente IA] " + asunto, "emails/agente-mensaje", ctx);
+            // Los nombres se añaden solo al email: el registro se guarda sin ellos porque vuelve a la IA
+            Context ctx = contextoBase("Aviso del agente", null, conClientes(mensaje), Map.of(), null, null, null);
+            emailService.enviarEmailPersonalizado(emailDueno, "[Agente IA] " + conClientes(asunto), "emails/agente-mensaje", ctx);
         }
         return registrar(Tipo.AVISO_DUENO, null, asunto + " — " + mensaje, simular);
     }
@@ -240,6 +248,32 @@ public class AgenteOperativoHerramientas {
     // =====================================================================
     // HELPERS
     // =====================================================================
+
+    private static final Pattern MENCION_RESERVA =
+            Pattern.compile("\\breserva\\s+(?:n[º°.]{1,2}\\s*|n[úu]mero\\s+|#\\s*)?(\\d{1,18})\\b",
+                    Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    /**
+     * La IA no recibe datos de contacto: solo conoce las citas por su número. Aquí se añade el nombre y el
+     * teléfono tras la primera mención de cada "reserva N", para los textos que lee el dueño.
+     * El resultado NUNCA debe volver a la IA.
+     */
+    String conClientes(String texto) {
+        Set<Long> vistas = new HashSet<>();
+        return MENCION_RESERVA.matcher(texto).replaceAll(m -> {
+            long id = Long.parseLong(m.group(1));
+            String contacto = vistas.add(id)
+                    ? citaService.obtenerCitaPorId(id).map(c -> " (" + contacto(c) + ")").orElse("")
+                    : "";
+            return Matcher.quoteReplacement(m.group() + contacto);
+        });
+    }
+
+    static String contacto(Cita c) {
+        return Stream.of(c.getNombre(), c.getTelefono())
+                .filter(v -> v != null && !v.isBlank())
+                .collect(Collectors.joining(", "));
+    }
 
     private void enviarCliente(Cita c, String asunto, String titulo, String mensaje, Map<String, String> detalles,
                                String nota, String ctaTexto, String ctaUrl) {

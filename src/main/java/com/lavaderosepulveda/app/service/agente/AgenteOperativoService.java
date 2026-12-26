@@ -71,6 +71,9 @@ public class AgenteOperativoService {
             - Si una herramienta rechaza una acción, NO insistas con la misma: pasa a la siguiente.
             - Los mensajes a clientes: en español, 1-2 frases, tono cercano y profesional, tuteando.
               Nunca escribas importes, fechas, horas ni datos de pago (el sistema los añade). Nunca ofrezcas descuentos.
+            - Por privacidad no recibes el nombre ni el teléfono de los clientes. Al avisar al dueño identifica cada
+              cita como "reserva N" (repitiendo la palabra "reserva" en cada una): el sistema le añade los datos.
+              En los mensajes a clientes no uses nombres ni huecos por rellenar: el sistema ya los saluda.
             - Ante la duda, no hagas nada: es preferible no actuar a molestar a un cliente.
             """;
 
@@ -78,7 +81,9 @@ public class AgenteOperativoService {
             Eres el agente operativo de Lavadero Sepúlveda. Escribe el informe diario para Antonio, el dueño.
             Recibirás datos en JSON. Escribe en español, en texto plano (sin markdown, sin asteriscos),
             con estas secciones en mayúsculas: RESUMEN DE HOY, PENDIENTE DE TU ATENCIÓN, MAÑANA, LO QUE HA HECHO EL AGENTE.
-            Usa guiones para las listas. Sé breve y concreto: cifras y nombres, sin relleno.
+            Usa guiones para las listas. Sé breve y concreto, sin relleno.
+            Por privacidad no recibes los nombres de los clientes: identifica cada cita como "reserva N" (repitiendo la
+            palabra "reserva" en cada una) y el sistema añadirá el nombre y el teléfono. No digas que faltan.
             En "PENDIENTE DE TU ATENCIÓN" incluye reservas sin pagar con cita próxima y citas completadas sin facturar.
             Si las acciones del agente son simuladas, dilo claramente ("habría hecho") y
             señala cualquier acción que te parezca dudosa para que Antonio valore activar el modo real.
@@ -277,6 +282,7 @@ public class AgenteOperativoService {
             log.warn("Informe sin IA ({}), se envía en bruto", e.getMessage());
             texto = informeEnBruto(datos);
         }
+        texto = conClientesDelInforme(texto, datos);
 
         String fecha = LocalDate.now(ZONA).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         Context ctx = herramientas.contextoBase("Informe del día " + fecha, "Antonio", texto, Map.of(),
@@ -335,6 +341,21 @@ public class AgenteOperativoService {
         return d;
     }
 
+    /** Pone nombre y teléfono a las citas del informe; las que el texto no nombra se listan al final. */
+    private String conClientesDelInforme(String texto, ObjectNode datos) {
+        String resultado = herramientas.conClientes(texto);
+        Set<Long> ids = new LinkedHashSet<>();
+        for (JsonNode lista : List.of(datos.path("hoy").path("no_presentados"),
+                datos.path("reservas_web_sin_pagar"), datos.path("proximo_dia").path("citas"))) {
+            lista.forEach(n -> ids.add(n.path("numero_reserva").asLong()));
+        }
+        String faltan = citaRepository.findAllById(ids).stream()
+                .filter(c -> !resultado.contains(AgenteOperativoHerramientas.contacto(c)))
+                .map(c -> "- Reserva " + c.getId() + ": " + AgenteOperativoHerramientas.contacto(c))
+                .collect(Collectors.joining("\n"));
+        return faltan.isEmpty() ? resultado : resultado + "\n\nCLIENTES\n" + faltan;
+    }
+
     private String informeEnBruto(ObjectNode datos) {
         try {
             return "No se ha podido redactar el informe con IA. Datos del día:\n\n"
@@ -348,11 +369,10 @@ public class AgenteOperativoService {
     // HELPERS
     // =====================================================================
 
+    /** Lo que la IA sabe de una cita. Sin nombre, teléfono ni email: no debe recibir datos de contacto. */
     private ObjectNode base(Cita c) {
         ObjectNode n = mapper.createObjectNode();
         n.put("numero_reserva", c.getId());
-        n.put("cliente", c.getNombre());
-        n.put("telefono", c.getTelefono());
         n.put("servicio", c.getTipoLavado().getDescripcion());
         n.put("precio_eur", c.getTipoLavado().getPrecio());
         n.put("fecha", DateTimeFormatUtils.formatearFechaCompleta(c.getFecha()));
