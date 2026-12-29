@@ -20,6 +20,7 @@ const AdminLayout = () => {
     { icon: '/assets/icons/cliente.png', label: 'Clientes', path: '/admin/clientes', category: 'gestión' },
     { icon: '/assets/icons/citas.png', label: 'Citas', path: '/admin/citas', category: 'gestión' },
     { icon: '/assets/icons/calendario.png?v=1', label: 'Calendario', path: '/admin/calendario', category: 'gestión' },
+    { icon: '/assets/icons/analisis.png', label: 'Agencia IA', path: '/admin/agencia', category: 'gestión' },
     { icon: '/assets/icons/facturacion.png', label: 'Facturación', path: '/admin/facturacion', category: 'financiero' },
     { icon: '/assets/icons/proveedor.png', label: 'Proveedores', path: '/admin/proveedores', category: 'gestión' },
     { icon: '/assets/icons/contabilidad.png', label: 'Contabilidad', path: '/admin/contabilidad', category: 'financiero' },

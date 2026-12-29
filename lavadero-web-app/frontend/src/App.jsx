@@ -18,6 +18,7 @@ import ResumenFinanciero from './pages/admin/ResumenFinanciero';
 import ModelosFiscales from './pages/admin/ModelosFiscales';
 import LibrosContables from './pages/admin/LibrosContables';
 import Configuracion from './pages/admin/Configuracion';
+import Agencia from './pages/admin/Agencia';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -51,6 +52,7 @@ function App() {
               <Route path="resumen-financiero" element={<ResumenFinanciero />} />
               <Route path="modelos-fiscales" element={<ModelosFiscales />} />
               <Route path="libros-contables" element={<LibrosContables />} />
+              <Route path="agencia" element={<Agencia />} />
               <Route path="configuracion" element={<Configuracion />} />
               <Route path="mi-perfil" element={<MiPerfil />} />
             </Route>
