@@ -1,0 +1,5 @@
+Coche: "Car Concept", de Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH.
+Licencia Creative Commons Atribución 4.0 Internacional (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+Origen: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Basado en "Free Concept Car 004", de Unity Fan (dominio público).
+Cambios: geometría y texturas simplificadas, logotipos retirados, matrícula y materiales nuevos.
