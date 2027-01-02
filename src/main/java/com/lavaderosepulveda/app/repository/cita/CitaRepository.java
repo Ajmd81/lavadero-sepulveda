@@ -98,29 +98,29 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
                 c.email      AS email,
                 COUNT(*)     AS totalReservas,
                 SUM(CASE
-                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_TURISMO'           THEN 25.0
-                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_TURISMO'           THEN 17.0
-                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_TURISMO'           THEN 13.0
-                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_RANCHERA'          THEN 26.0
-                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_RANCHERA'          THEN 18.0
-                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_RANCHERA'          THEN 13.0
-                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_MONOVOLUMEN'       THEN 30.0
-                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_MONOVOLUMEN'       THEN 20.0
-                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_MONOVOLUMEN'       THEN 15.0
-                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_TODOTERRENO'       THEN 35.0
-                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_TODOTERRENO'       THEN 22.0
-                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_TODOTERRENO'       THEN 18.0
-                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_FURGONETA_PEQUEÑA' THEN 30.0
-                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_FURGONETA_PEQUEÑA' THEN 20.0
-                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_FURGONETA_PEQUEÑA' THEN 15.0
-                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_FURGONETA_GRANDE'  THEN 35.0
-                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_FURGONETA_GRANDE'  THEN 25.0
-                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_FURGONETA_GRANDE'  THEN 20.0
-                    WHEN c.tipo_lavado = 'TRATAMIENTO_OZONO'                 THEN 15.0
-                    WHEN c.tipo_lavado = 'ENCERADO'                          THEN 25.0
-                    WHEN c.tipo_lavado = 'TAPICERIA_SIN_DESMONTAR'           THEN 100.0
-                    WHEN c.tipo_lavado = 'TAPICERIA_DESMONTANDO'             THEN 150.0
-                    ELSE 25.0
+                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_TURISMO'           THEN 28.0
+                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_TURISMO'           THEN 19.0
+                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_TURISMO'           THEN 15.0
+                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_RANCHERA'          THEN 29.0
+                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_RANCHERA'          THEN 20.0
+                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_RANCHERA'          THEN 15.0
+                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_MONOVOLUMEN'       THEN 33.0
+                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_MONOVOLUMEN'       THEN 22.0
+                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_MONOVOLUMEN'       THEN 17.0
+                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_TODOTERRENO'       THEN 38.0
+                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_TODOTERRENO'       THEN 24.0
+                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_TODOTERRENO'       THEN 20.0
+                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_FURGONETA_PEQUEÑA' THEN 33.0
+                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_FURGONETA_PEQUEÑA' THEN 22.0
+                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_FURGONETA_PEQUEÑA' THEN 17.0
+                    WHEN c.tipo_lavado = 'LAVADO_COMPLETO_FURGONETA_GRANDE'  THEN 38.0
+                    WHEN c.tipo_lavado = 'LAVADO_INTERIOR_FURGONETA_GRANDE'  THEN 27.0
+                    WHEN c.tipo_lavado = 'LAVADO_EXTERIOR_FURGONETA_GRANDE'  THEN 22.0
+                    WHEN c.tipo_lavado = 'TRATAMIENTO_OZONO'                 THEN 20.0
+                    WHEN c.tipo_lavado = 'ENCERADO'                          THEN 30.0
+                    WHEN c.tipo_lavado = 'TAPICERIA_SIN_DESMONTAR'           THEN 120.0
+                    WHEN c.tipo_lavado = 'TAPICERIA_DESMONTANDO'             THEN 170.0
+                    ELSE 28.0
                 END) AS totalGastado
             FROM citas c
             WHERE c.fecha >= :fechaInicio
